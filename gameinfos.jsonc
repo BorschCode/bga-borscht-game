@@ -1,0 +1,93 @@
+
+/*
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * From this file, you can edit the various meta-information of your game.
+ *
+ * See documentation about this file here:
+ * http://en.doc.boardgamearena.com/Game_meta-information:_gameinfos.inc.php
+*/
+{
+  // Name of the game in English (will serve as the basis for translation)
+  "game_name": "Borscht",
+
+  // Game publisher (use empty string if there is no publisher)
+  "publisher": "Lord of Boards",
+
+  // Url of game publisher website
+  "publisher_website": "https://lordofboards.com.ua/",
+
+  // Board Game Geek ID of the publisher
+  // 0 means not specified
+  "publisher_bgg_id": 0,
+
+  // Board Game Geek ID of the game
+  "bgg_id": 423560,
+
+  // Players configuration that can be played
+  "players": [2, 3, 4, 5, 6, 7],
+
+  // No preferred player count specified yet
+  "suggest_player_number": null,
+
+  // No discouraged player counts specified yet
+  "not_recommend_player_number": null,
+
+  // Estimated game duration, in minutes
+  // Original game duration: 10–20 minutes
+  "estimated_duration": 15,
+
+  // Time in seconds added when giveExtraTime is called (fast profile)
+  "fast_additional_time": 30,
+
+  // Time in seconds added when giveExtraTime is called (medium profile)
+  "medium_additional_time": 40,
+
+  // Time in seconds added when giveExtraTime is called (slow profile)
+  "slow_additional_time": 50,
+
+  // No tie breaker description configured yet
+  "tie_breaker_description": "",
+
+  // Players are ranked according to their final score
+  "losers_not_ranked": false,
+
+  // Solo mode is not available
+  "solo_mode_ranked": false,
+
+  // Competitive game
+  "is_coop": 0,
+
+  // No language dependency configured at this stage
+  "language_dependency": false,
+
+  // Colors attributed to players
+  "player_colors": [
+    "ff0000",
+    "008000",
+    "0000ff",
+    "ffa500",
+    "e94190",
+    "982fff",
+    "72c3b1",
+    "f07f16",
+    "bdd002",
+    "7b7b7b",
+    "000000",
+    "ffffff"
+  ],
+
+  // Favorite colors support
+  "favorite_colors_support": true,
+
+  // Swap player order when starting a rematch
+  "disable_player_order_swap_on_rematch": false,
+
+  // Game interface width
+  // See https://en.doc.boardgamearena.com/Your_game_mobile_version#Autoscale
+  "game_interface_width": {
+    "min": 740
+  },
+
+  // Trigger an exception when PHP detects warnings
+  "exception_on_warning": true
+}

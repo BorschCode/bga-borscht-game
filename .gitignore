@@ -22,3 +22,11 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# IDE
+.idea/
+
+# BGA Studio helper files
+misc/
+_ide_helper.php
+bga-framework.d.ts

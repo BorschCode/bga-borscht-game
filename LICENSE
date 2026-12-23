@@ -199,3 +199,30 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+---
+
+## Scope of this license for this repository
+
+This `LICENSE` (Apache License, Version 2.0) applies only to the developer's
+own original contributions to the digital adaptation of Borscht for Board
+Game Arena contained in this repository (the "Software").
+
+It does NOT cover:
+
+- the idea, rules, artwork, illustrations, card designs, graphics, or other
+  original materials of the board game Borscht; all rights on those remain
+  with the licensor and author(s) respectively; or
+- third-party files, including the Board Game Arena framework files
+  (e.g. `bga-framework.d.ts`, `_ide_helper.php`) and any BGA Studio tooling;
+  those remain subject to their own respective terms.
+
+No copyright owner is asserted in this file because ownership of the original
+contributions has not been established. Do not insert a personal or
+organization name here without confirming the copyright holder.
+
+This code has been produced on the BGA studio platform for use on
+http://boardgamearena.com
+
+See `LICENCE_BGA` for the full Board Game Arena attribution and licensing terms,
+which require this notice to appear as a code comment in published source.

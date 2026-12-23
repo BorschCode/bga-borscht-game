@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create BGA game project"
+  short_description: "Create, complete, review, test, and polish BGA games"
+  default_prompt: "Use $create-bga-game-project to list the grouped workflows without numbering, recommend a one-at-a-time order, and wait for my selection before editing."
