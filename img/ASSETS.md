@@ -16,6 +16,59 @@ Copyright / licensing: **UNKNOWN — NEEDS PERMISSION**. These images are not cl
 
 **Selected README header image:** `img/bast-nastilna-hra-borshch.jpg` (clearest board setup shot, good composition, JPEG at recommended resolution).
 
-**File operations:** backup → `/projects/bga/img-original-backup/` (all 10 originals unchanged); 3 files renamed to kebab-case; 3 `.png`-named files changed to `.webp` to match actual WebP content; `brudnanka-borshch.jpg` deleted (irrelevant / wrong aspect); `img/ASSETS.md` created; `README.md` header section inserted below main title.
+## Recipe card artwork (from dovdnik-40137306.pdf)
 
-Note: per BGA img rules — jpg/png recommended, gif accepted; no subdirectories; reasonable resolution/compression; fewer than 10 files, none larger than 4 Mb. All files < 4 Mb, none larger than 4 Mb. Count now 8 files + README + ASSETS.md (images only = 8, within recommended < 10 image files).
+22 recipe cards extracted from the ingredient reference PDF, 1211×1211 PNG each, rendered at 150 dpi:
+
+| New Filename | Recipe (Ukrainian) | Recipe (English) | Dimensions | Format | Notes |
+|---|---|---|---|---|---|
+| borscht-with-smoked-pear.png | Борщ із копченою грушею | Borscht with smoked pear | 1211x1211 | png | recipe card |
+| fasting-borscht-with-smoked-pear.png | Пісний борщ із копченою грушею | Fasting borscht with smoked pear | 1211x1211 | png | recipe card |
+| borscht-with-meatballs.png | Борщ із фрикадельками | Borscht with meatballs | 1211x1211 | png | recipe card |
+| borscht-with-eggplants.png | Борщ із баклажанами | Borscht with eggplants | 1211x1211 | png | recipe card |
+| hutsul-borscht.png | Гуцульський борщ | Hutsul borscht | 1211x1211 | png | recipe card |
+| poltava-borscht.png | Полтавський борщ | Poltava borscht | 1211x1211 | png | recipe card |
+| fasting-borscht-with-dumplings-and-kvass.png | Пісний борщ із галушками та квасом | Fasting borscht with dumplings and kvass | 1211x1211 | png | recipe card |
+| donetsk-borscht.png | Донецький борщ | Donetsk borscht | 1211x1211 | png | recipe card |
+| crimean-tatar-borscht.png | Кримськотатарський борщ | Crimean Tatar borscht | 1211x1211 | png | recipe card |
+| zakarpattia-borscht-bogratch.png | Закарпатський борщ-бограч | Zakarpattia borscht-bogratch | 1211x1211 | png | recipe card |
+| polissia-borscht.png | Поліський борщ | Polissia borscht | 1211x1211 | png | recipe card |
+| fasting-borscht-with-mushroom-dumplings.png | Пісний борщ із грибними кльоцками | Fasting borscht with mushroom dumplings | 1211x1211 | png | recipe card |
+| yellow-borscht.png | Жовтий борщ | Yellow borscht | 1211x1211 | png | recipe card |
+| lviv-borscht.png | Львівський борщ | Lviv borscht | 1211x1211 | png | recipe card |
+| ivano-frankivsk-borscht.png | Івано-франківський борщ | Ivano-Frankivsk borscht | 1211x1211 | png | recipe card |
+| odesa-borscht.png | Одеський борщ | Odesa borscht | 1211x1211 | png | recipe card |
+| cherkasy-borscht.png | Черкаський борщ | Cherkasy borscht | 1211x1211 | png | recipe card |
+| green-borscht-with-chicken-broth.png | Зелений борщ на курячому бульйоні | Green borscht with chicken broth | 1211x1211 | png | recipe card |
+| classic-green-borscht.png | Класичний зелений борщ | Classic green borscht | 1211x1211 | png | recipe card |
+| volyn-borscht.png | Волинський борщ | Volyn borscht | 1211x1211 | png | recipe card |
+| borscht-with-sour-tomatoes-and-prunes.png | Борщ із квашеними томатами та чорносливом | Borscht with sour tomatoes and prunes | 1211x1211 | png | recipe card |
+
+## Ingredient card artwork (185 cards) — NOT YET AVAILABLE
+
+The `dovdnik-40137306.pdf` contains full recipe-card artwork (above) but only tiny ingredient icons, not full 1211×1211 ingredient card art. The Borscht game has 185 ingredient cards; individual ingredient card artwork must be sourced separately (scan or request from rights holder) before implementing the full production card art.
+
+### Supplied sample cards (3 of 185)
+
+| Filename | Visible Card Name | Dimensions | Format | Sprite Slot (1-based) | Grid Position (row, col) |
+|---|---|---|---|---|---|
+| `card1.png` | Вінницьке сало (cost 6, wild ingredient) | 200x297 | png | 1 | (0, 0) |
+| `card2.png` | Морква (cost 2, VP 0) | 209x301 | png | 2 | (0, 1) |
+| `card3.png` | Томатна паста (cost 2, VP 1) | 211x296 | png | 3 | (0, 2) |
+
+### Temporary test sprite sheet (`img/cards-ingredients-test.png`)
+
+Generated deterministically for architecture testing (originals `card1.png`–`card3.png` preserved untouched):
+- **File:** `img/cards-ingredients-test.png` (3150×3900 px, PNG, ~751 KB — well under BGA's 4 MB limit and 4096 px GPU texture limit)
+- **Grid:** 15 columns × 13 rows (cell size: 210×300 px)
+- **Slots 1–3:** supplied `card1.png`, `card2.png`, `card3.png` (row 0, cols 0–2)
+- **Slots 4–185:** simple numbered placeholder cards `4`–`185` (last card `185` at row 12, col 4)
+- **Slot 186:** simple burgundy `BACK` test card (row 12, col 5)
+- **Slots 187–195:** empty transparent cells
+- **CSS lookup formula** (1-based `cardIndex`): `i = cardIndex - 1`, `col = i % 15`, `row = Math.floor(i / 15)`, `background-size: 1500% 1300%`, `background-position: calc(col * 100% / 14) calc(row * 100% / 12)`
+
+## File operations
+
+backup → `/projects/bga/img-original-backup/` (all 10 originals unchanged); 3 files renamed to kebab-case; 3 `.png`-named files changed to `.webp` to match actual WebP content; `brudnanka-borshch.jpg` deleted (irrelevant / wrong aspect); 22 recipe cards rendered from `dovdnik-40137306.pdf` and renamed to kebab-case; 1 blank page (`page-24`) discarded; `img/ASSETS.md` created/updated; `README.md` header section inserted below main title.
+
+Note: per BGA img rules — jpg/png recommended, gif accepted; no subdirectories; reasonable resolution/compression; fewer than 10 files, none larger than 4 Mb. All files < 4 Mb. Current img count: 8 photos + 22 recipe cards + README + ASSETS.md (exceeds the "fewer than 10" recommendation; this is guidance, not a hard limit).
