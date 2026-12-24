@@ -44,12 +44,9 @@ class DiscardSurplus extends GameState
     #[PossibleAction]
     public function actDiscard(#[IntArrayParam] array $cardIds, int $activePlayerId): string
     {
-        $cards = array_values(array_filter(
-            $this->game->ingredients->getHand($activePlayerId),
-            static fn (IngredientCard $card): bool => in_array($card->id, $cardIds, true),
-        ));
+        $cards = IngredientCardManager::selectByIds($this->game->ingredients->getHand($activePlayerId), $cardIds);
         $surplus = $this->game->ingredients->countSurplus($activePlayerId);
-        if (count($cardIds) !== $surplus || count($cards) !== $surplus) {
+        if ($cards === null || count($cards) !== $surplus) {
             throw new UserException(clienttranslate('Select the exact number of cards to discard'));
         }
 

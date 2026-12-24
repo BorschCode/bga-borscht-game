@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\borscht\States;
 
+use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\StateType;
@@ -26,7 +27,7 @@ class PlayerTurn extends GameState
             id: 20,
             type: StateType::ACTIVE_PLAYER,
             description: clienttranslate('${actplayer} must take an action'),
-            descriptionMyTurn: clienttranslate('${you} must add an ingredient or take cards'),
+            descriptionMyTurn: clienttranslate('${you} must add an ingredient, exchange with the Market or take cards'),
         );
     }
 
@@ -35,6 +36,7 @@ class PlayerTurn extends GameState
     {
         return [
             'canDraw' => $this->game->ingredients->canDraw(),
+            'canReplaceMarket' => $this->game->ingredients->canReplaceMarket(),
             '_private' => [
                 $activePlayerId => [
                     'addableCardIds' => array_map(
@@ -92,6 +94,78 @@ class PlayerTurn extends GameState
         ]);
 
         return $this->endAction($activePlayerId);
+    }
+
+    /**
+     * Exchange with the Market: one hand card for one or more Market cards, or several hand cards for one.
+     * The cards placed must cost at least as much as the cards taken.
+     *
+     * @param int[] $handCardIds
+     * @param int[] $marketCardIds
+     */
+    #[PossibleAction]
+    public function actExchange(
+        #[IntArrayParam] array $handCardIds,
+        #[IntArrayParam] array $marketCardIds,
+        int $activePlayerId,
+    ): string {
+        $manager = $this->game->ingredients;
+        $placed = IngredientCardManager::selectByIds($manager->getHand($activePlayerId), $handCardIds);
+        $taken = IngredientCardManager::selectByIds($manager->getMarket(), $marketCardIds);
+        if (!$placed || !$taken) {
+            throw new UserException(clienttranslate('Select cards from your hand and from the Market'));
+        }
+        if (count($placed) > 1 && count($taken) > 1) {
+            throw new UserException(clienttranslate('Exchange 1 card for several, or several cards for 1'));
+        }
+        if (IngredientCardManager::totalCost($placed) < IngredientCardManager::totalCost($taken)) {
+            throw new UserException(clienttranslate('The cards you place must cost at least as much as the cards you take'));
+        }
+
+        $manager->exchange($placed, $taken, $activePlayerId);
+
+        $this->bga->notify->all('cardsExchanged', clienttranslate('${player_name} exchanges ${placed_names} for ${taken_names}'), [
+            'player_id' => $activePlayerId,
+            'placed_names' => IngredientCardManager::namesForLog($placed),
+            'taken_names' => IngredientCardManager::namesForLog($taken),
+            'placed' => IngredientCardManager::toClient($placed),
+            'taken' => IngredientCardManager::toClient($taken),
+            'handCount' => $manager->countHand($activePlayerId),
+        ]);
+
+        if ($manager->countMarketSurplus() > 0) {
+            return DiscardMarket::class;
+        }
+
+        $newCards = $manager->refillMarket();
+        if ($newCards !== []) {
+            $this->bga->notify->all('marketRefilled', clienttranslate('New on the Market: ${card_names}'), [
+                'card_names' => IngredientCardManager::namesForLog($newCards),
+                'cards' => IngredientCardManager::toClient($newCards),
+                'piles' => $manager->getPiles(),
+            ]);
+        }
+
+        return $this->endAction($activePlayerId);
+    }
+
+    /** Replace the whole Market when it shows enough identical cards. This is free: the turn continues. */
+    #[PossibleAction]
+    public function actReplaceMarket(int $activePlayerId): string
+    {
+        if (!$this->game->ingredients->canReplaceMarket()) {
+            throw new UserException(clienttranslate('The Market needs 3 identical ingredients to be replaced'));
+        }
+
+        $this->game->ingredients->replaceMarket();
+
+        $this->bga->notify->all('marketReplaced', clienttranslate('${player_name} replaces the whole Market'), [
+            'player_id' => $activePlayerId,
+            'market' => IngredientCardManager::toClient($this->game->ingredients->getMarket()),
+            'piles' => $this->game->ingredients->getPiles(),
+        ]);
+
+        return self::class;
     }
 
     /** Play a random legal action for a player who left. */

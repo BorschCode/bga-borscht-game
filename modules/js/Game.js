@@ -74,7 +74,7 @@ function makeSelectable(elements, onClick) {
     return () => {
         controller.abort();
         elements.forEach(element => {
-            element.classList.remove('bo-selectable', 'bo-selected');
+            element.classList.remove('bo-selectable', 'bo-selected', 'bo-off-recipe');
             ['tabindex', 'role', 'aria-pressed'].forEach(name => element.removeAttribute(name));
         });
     };
@@ -89,6 +89,15 @@ function makeSelectable(elements, onClick) {
 function setSelected(element, selected) {
     element.classList.toggle('bo-selected', selected);
     element.setAttribute('aria-pressed', `${selected}`);
+}
+
+/**
+ * Card IDs in the comma-separated form expected by the backend.
+ *
+ * @param {Set<HTMLElement>} cards
+ */
+function joinCardIds(cards) {
+    return [...cards].map(card => card.dataset.cardId).join(',');
 }
 
 /** Renders ingredient cards and keeps the Market, the piles, the hand and the borschts up to date. */
@@ -159,6 +168,16 @@ class IngredientCardManager {
      */
     addCards(zone, cards) {
         zone.append(...cards.map(card => this.createCard(card)));
+    }
+
+    /**
+     * Remove cards from a zone.
+     *
+     * @param {HTMLElement} zone
+     * @param {CardData[]} cards
+     */
+    removeCards(zone, cards) {
+        cards.forEach(card => this.findCard(zone, card.id)?.remove());
     }
 
     /**
@@ -317,7 +336,7 @@ class ChooseRecipe {
     }
 }
 
-/** The active player adds an ingredient or draws cards. */
+/** The active player adds an ingredient, exchanges with the Market or draws cards. */
 class PlayerTurn {
     /**
      * @param {Game} game
@@ -329,7 +348,7 @@ class PlayerTurn {
     }
 
     /**
-     * @param {{ canDraw: boolean, addableCardIds?: number[] }} args
+     * @param {{ canDraw: boolean, canReplaceMarket: boolean, addableCardIds?: number[] }} args
      * @param {boolean} isCurrentPlayerActive
      */
     onEnteringState(args, isCurrentPlayerActive) {
@@ -337,55 +356,176 @@ class PlayerTurn {
             return;
         }
 
-        const hand = document.getElementById('bo-hand');
-        this.cards = (args.addableCardIds ?? [])
-            .map(id => this.game.ingredients.findCard(hand, id))
-            .filter(card => card !== null);
-        this.release = makeSelectable(this.cards, card => this.select(card.classList.contains('bo-selected') ? null : card, args));
-        this.select(null, args);
+        this.turnArgs = args;
+        /** @type {Set<HTMLElement>} */
+        this.selectedHand = new Set();
+        /** @type {Set<HTMLElement>} */
+        this.selectedMarket = new Set();
+
+        const hand = /** @type {HTMLElement[]} */ ([...document.getElementById('bo-hand').children]);
+        const market = /** @type {HTMLElement[]} */ ([...document.getElementById('bo-market').children]);
+        hand.forEach(card => card.classList.toggle('bo-off-recipe', this.game.isOffRecipe(Number(card.dataset.type))));
+        this.cards = [...hand, ...market];
+        const releaseHand = makeSelectable(hand, card => this.toggle(this.selectedHand, card));
+        const releaseMarket = makeSelectable(market, card => this.toggle(this.selectedMarket, card));
+        this.release = () => {
+            releaseHand();
+            releaseMarket();
+        };
+        this.update();
     }
 
-    /** Stop accepting clicks on the hand. */
+    /** Stop accepting clicks. */
     onLeavingState() {
         this.release?.();
         this.release = null;
     }
 
     /**
-     * Select a hand card, or none, and show the matching commands.
+     * Select or deselect a card.
      *
-     * @param {HTMLElement|null} selected
-     * @param {{ canDraw: boolean }} args
+     * @param {Set<HTMLElement>} selection
+     * @param {HTMLElement} card
      */
-    select(selected, args) {
-        this.cards.forEach(card => setSelected(card, card === selected));
+    toggle(selection, card) {
+        if (!selection.delete(card)) {
+            selection.add(card);
+        }
+        this.update();
+    }
+
+    /** Clear both selections. */
+    cancel() {
+        this.selectedHand.clear();
+        this.selectedMarket.clear();
+        this.update();
+    }
+
+    /** Show the selection, with the title and commands that match it. */
+    update() {
+        this.cards.forEach(card => setSelected(card, this.selectedHand.has(card) || this.selectedMarket.has(card)));
         this.bga.statusBar.removeActionButtons();
 
-        if (selected) {
-            this.bga.statusBar.addActionButton(
-                _('Add ${card_name}').replace('${card_name}', this.game.ingredients.getName(Number(selected.dataset.type))),
-                () => this.bga.actions.performAction('actAddIngredient', { cardId: Number(selected.dataset.cardId) }),
-            );
-            this.bga.statusBar.addActionButton(_('Cancel'), () => this.select(null, args), { color: 'alert' });
+        if (this.selectedMarket.size > 0) {
+            this.showExchange();
+        } else if (this.selectedHand.size > 0) {
+            this.showHandSelection();
         } else {
+            this.showMainChoices();
+            return;
+        }
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.cancel(), { color: 'alert' });
+    }
+
+    /** Nothing selected: actions that need no card. */
+    showMainChoices() {
+        this.bga.statusBar.setTitle(_('${you} must add an ingredient, exchange with the Market or take cards'));
+        this.bga.statusBar.addActionButton(
+            _('Take 2 cards'),
+            () => this.bga.actions.performAction('actDraw'),
+            { disabled: !this.turnArgs.canDraw },
+        );
+        if (this.turnArgs.canReplaceMarket) {
             this.bga.statusBar.addActionButton(
-                _('Take 2 cards'),
-                () => this.bga.actions.performAction('actDraw'),
-                { disabled: !args.canDraw },
+                _('Replace the Market (free)'),
+                () => this.bga.actions.performAction('actReplaceMarket'),
+                { color: 'secondary' },
             );
         }
     }
+
+    /** Only hand cards selected: a single one may be added to the borscht. */
+    showHandSelection() {
+        if (this.selectedHand.size > 1) {
+            this.bga.statusBar.setTitle(_('Select 1 Market card to take for these cards'));
+            return;
+        }
+
+        const [card] = this.selectedHand;
+        const type = Number(card.dataset.type);
+        const cardId = Number(card.dataset.cardId);
+        const name = this.game.ingredients.getName(type);
+        if (!this.turnArgs.addableCardIds?.includes(cardId)) {
+            this.bga.statusBar.setTitle(_('Select Market cards to take for ${card_name}'), { card_name: name });
+            return;
+        }
+
+        this.showAddTitle(type, name);
+        this.bga.statusBar.addActionButton(
+            _('Add ${card_name}').replace('${card_name}', name),
+            () => this.bga.actions.performAction('actAddIngredient', { cardId }),
+        );
+    }
+
+    /**
+     * Describe a card that can be added, warning when it is legal but costs points at the end of the game.
+     *
+     * @param {number} type
+     * @param {string} name translated ingredient name
+     */
+    showAddTitle(type, name) {
+        const vp = this.game.gamedatas.ingredientTypes[type].vp;
+        if (!this.game.isOffRecipe(type)) {
+            this.bga.statusBar.setTitle(_('Add ${card_name} to your borscht, or select Market cards to exchange it'), { card_name: name });
+        } else if (vp > 0) {
+            this.bga.statusBar.setTitle(
+                _('${card_name} is not in your recipe: you will lose ${vp} VP at the end of the game'),
+                { card_name: name, vp },
+            );
+        } else {
+            this.bga.statusBar.setTitle(_('${card_name} is not in your recipe'), { card_name: name });
+        }
+    }
+
+    /** Market cards selected: explain what is missing, or offer the exchange. */
+    showExchange() {
+        const paid = this.getCost(this.selectedHand);
+        const cost = this.getCost(this.selectedMarket);
+        const oneSided = this.selectedHand.size === 1 || this.selectedMarket.size === 1;
+
+        if (this.selectedHand.size === 0) {
+            this.bga.statusBar.setTitle(_('Select cards from your hand worth at least ${cost}'), { cost });
+        } else if (!oneSided) {
+            this.bga.statusBar.setTitle(_('Exchange 1 card for several, or several cards for 1'));
+        } else if (paid < cost) {
+            this.bga.statusBar.setTitle(_('Your cards are worth ${paid}, but you need ${cost}'), { paid, cost });
+        } else {
+            this.bga.statusBar.setTitle(_('Exchange cards worth ${paid} for cards worth ${cost}?'), { paid, cost });
+        }
+
+        this.bga.statusBar.addActionButton(
+            _('Exchange'),
+            () => this.bga.actions.performAction('actExchange', {
+                handCardIds: joinCardIds(this.selectedHand),
+                marketCardIds: joinCardIds(this.selectedMarket),
+            }),
+            { disabled: this.selectedHand.size === 0 || !oneSided || paid < cost },
+        );
+    }
+
+    /**
+     * Total cost of the selected cards.
+     *
+     * @param {Set<HTMLElement>} cards
+     */
+    getCost(cards) {
+        return [...cards].reduce((sum, card) => sum + this.game.gamedatas.ingredientTypes[Number(card.dataset.type)].cost, 0);
+    }
 }
 
-/** The active player discards down to the hand limit. */
-class DiscardSurplus {
+/** The active player discards an exact number of cards from one zone. */
+class DiscardCards {
     /**
      * @param {Game} game
      * @param {Bga} bga
+     * @param {string} zoneId element holding the cards to choose from
+     * @param {string} action backend action receiving the chosen card IDs
      */
-    constructor(game, bga) {
+    constructor(game, bga, zoneId, action) {
         this.game = game;
         this.bga = bga;
+        this.zoneId = zoneId;
+        this.action = action;
     }
 
     /**
@@ -397,23 +537,19 @@ class DiscardSurplus {
             return;
         }
 
-        const cards = /** @type {HTMLElement[]} */ ([...document.getElementById('bo-hand').children]);
+        const cards = /** @type {HTMLElement[]} */ ([...document.getElementById(this.zoneId).children]);
         /** @type {Set<HTMLElement>} */
         const selected = new Set();
         const showButton = () => {
             this.bga.statusBar.removeActionButtons();
             this.bga.statusBar.addActionButton(
                 _('Discard selected cards (${n}/${count})').replace('${n}', `${selected.size}`).replace('${count}', `${args.count}`),
-                () => this.bga.actions.performAction('actDiscard', {
-                    cardIds: [...selected].map(card => card.dataset.cardId).join(','),
-                }),
+                () => this.bga.actions.performAction(this.action, { cardIds: joinCardIds(selected) }),
                 { disabled: selected.size !== args.count },
             );
         };
         this.release = makeSelectable(cards, card => {
-            if (selected.has(card)) {
-                selected.delete(card);
-            } else if (selected.size < args.count) {
+            if (!selected.delete(card) && selected.size < args.count) {
                 selected.add(card);
             }
             setSelected(card, selected.has(card));
@@ -422,7 +558,7 @@ class DiscardSurplus {
         showButton();
     }
 
-    /** Stop accepting clicks on the hand. */
+    /** Stop accepting clicks. */
     onLeavingState() {
         this.release?.();
         this.release = null;
@@ -438,7 +574,8 @@ export class Game {
 
         this.bga.states.register('ChooseRecipe', new ChooseRecipe(this, bga));
         this.bga.states.register('PlayerTurn', new PlayerTurn(this, bga));
-        this.bga.states.register('DiscardSurplus', new DiscardSurplus(this, bga));
+        this.bga.states.register('DiscardSurplus', new DiscardCards(this, bga, 'bo-hand', 'actDiscard'));
+        this.bga.states.register('DiscardMarket', new DiscardCards(this, bga, 'bo-market', 'actDiscardMarket'));
     }
 
     /**
@@ -542,6 +679,18 @@ export class Game {
     }
 
     /**
+     * Whether adding this ingredient would subtract its VP: a common or rare one missing from the viewer's recipe.
+     *
+     * @param {number} type
+     */
+    isOffRecipe(type) {
+        const { ingredientTypes, recipeTypes, recipe } = this.gamedatas;
+        return ['common', 'rare'].includes(ingredientTypes[type].type)
+            && recipe !== null
+            && !recipeTypes[recipe.type].ingredients.includes(type);
+    }
+
+    /**
      * Whether a player ID is the viewer's.
      *
      * @param {number} playerId
@@ -616,10 +765,58 @@ export class Game {
      */
     async notif_cardsDiscarded({ player_id, cards, handCount, piles }) {
         if (this.isMe(player_id)) {
-            const hand = document.getElementById('bo-hand');
-            cards.forEach(card => this.ingredients.findCard(hand, card.id)?.remove());
+            this.ingredients.removeCards(document.getElementById('bo-hand'), cards);
         }
         this.handCounters[player_id].toValue(handCount);
+        this.ingredients.updatePiles(piles);
+    }
+
+    /**
+     * Cards were swapped between a hand and the Market. All of them are public.
+     *
+     * @param {{ player_id: number, placed: CardData[], taken: CardData[], handCount: number }} args
+     */
+    async notif_cardsExchanged({ player_id, placed, taken, handCount }) {
+        const market = document.getElementById('bo-market');
+        this.ingredients.removeCards(market, taken);
+        this.ingredients.addCards(market, placed);
+        if (this.isMe(player_id)) {
+            const hand = document.getElementById('bo-hand');
+            this.ingredients.removeCards(hand, placed);
+            this.ingredients.addCards(hand, taken);
+        }
+        this.handCounters[player_id].toValue(handCount);
+    }
+
+    /**
+     * New cards joined the Market from the deck.
+     *
+     * @param {{ cards: CardData[], piles: Piles }} args
+     */
+    async notif_marketRefilled({ cards, piles }) {
+        this.ingredients.addCards(document.getElementById('bo-market'), cards);
+        this.ingredients.updatePiles(piles);
+    }
+
+    /**
+     * Surplus cards left the Market.
+     *
+     * @param {{ cards: CardData[], piles: Piles }} args
+     */
+    async notif_marketDiscarded({ cards, piles }) {
+        this.ingredients.removeCards(document.getElementById('bo-market'), cards);
+        this.ingredients.updatePiles(piles);
+    }
+
+    /**
+     * The whole Market was replaced.
+     *
+     * @param {{ market: CardData[], piles: Piles }} args
+     */
+    async notif_marketReplaced({ market, piles }) {
+        const zone = document.getElementById('bo-market');
+        zone.replaceChildren();
+        this.ingredients.addCards(zone, market);
         this.ingredients.updatePiles(piles);
     }
 }

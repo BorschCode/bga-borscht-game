@@ -15,6 +15,7 @@ use Bga\GameFramework\UserException;
 use Bga\Games\borscht\Game;
 use Bga\Games\borscht\Material;
 use Bga\Games\borscht\States\ChooseRecipe;
+use Bga\Games\borscht\States\DiscardMarket;
 use Bga\Games\borscht\States\DiscardSurplus;
 use Bga\Games\borscht\States\NextPlayer;
 use Bga\Games\borscht\States\PlayerTurn;
@@ -132,7 +133,9 @@ class Simulation
         $manager = $this->game->ingredients;
         $piles = $manager->getPiles();
         $total = $piles['deck'] + $piles['discard'] + count($manager->getMarket());
-        check(count($manager->getMarket()) === 8, 'the Market holds 8 cards');
+        $marketSize = count($manager->getMarket());
+        $exhausted = !$manager->canDraw(); // only in these endless test games: every card is held by a player
+        check($marketSize === 8 || $this->state instanceof DiscardMarket || ($exhausted && $marketSize < 8), 'the Market holds 8 cards between turns');
         foreach ($this->game->playerIds as $playerId) {
             $types = array_column($manager::toClient($manager->getBorscht($playerId)), 'type');
             check($types === array_unique($types), 'no duplicate ingredient in a borscht');
@@ -224,6 +227,104 @@ function testIllegalActions(): void
     check($manager->countHand(101) === 8 && $manager->getPiles()['discard'] === 2, 'surplus moved to the discard pile');
 }
 
+/** Market exchanges follow the rulebook, including its two worked examples. */
+function testExchange(): void
+{
+    /** Start a turn with the given ingredient types in hand and on the Market. */
+    $start = static function (array $hand, array $market): Simulation {
+        $sim = new Simulation(2);
+        foreach ([101, 102] as $playerId) {
+            $sim->state->zombie($playerId);
+        }
+        $sim->follow(null);
+        while ($sim->game->ingredients->countHand(101) < count($hand)) {
+            $sim->game->ingredients->draw(101);
+        }
+        foreach ($hand as $i => $type) {
+            $sim->game->ingredients->getHand(101)[$i]->type = $type;
+        }
+        foreach ($market as $i => $type) {
+            $sim->game->ingredients->getMarket()[$i]->type = $type;
+        }
+
+        return $sim;
+    };
+    $ids = static fn (array $cards, int ...$positions): array => array_map(static fn (int $i): int => $cards[$i]->id, $positions);
+    $byName = array_flip(array_map(static fn (array $definition): string => $definition['name'], Material::ingredients()));
+    $types = static fn (string ...$names): array => array_map(static fn (string $name): int => $byName[$name], $names);
+    $potatoes = array_fill(0, 6, $byName['Potato']);
+
+    // Example 1: White Beet (5) for Pork (2) and Herb Bundle (2); one card refills the Market.
+    $sim = $start($types('White Beet', 'Potato', 'Onion', 'Beetroot', 'Black Pepper'), [...$types('Pork', 'Herb Bundle'), ...$potatoes]);
+    $manager = $sim->game->ingredients;
+    $deck = $manager->getPiles()['deck'];
+    $next = $sim->state->actExchange($ids($manager->getHand(101), 0), $ids($manager->getMarket(), 0, 1), 101);
+    check($next === NextPlayer::class && $manager->countHand(101) === 6, 'example 1: two cards for one');
+    check(count($manager->getMarket()) === 8 && $manager->getPiles()['deck'] === $deck - 1, 'example 1: one card refills the Market');
+
+    // Example 2: Onion (1), Beetroot (2) and Black Pepper (3) for Honey (6); two Market cards are discarded.
+    $sim = $start($types('Onion', 'Beetroot', 'Black Pepper', 'Potato', 'Potato'), [...$types('Honey', 'Pork'), ...$potatoes]);
+    $manager = $sim->game->ingredients;
+    check($sim->args()['canReplaceMarket'], 'three identical cards allow a replacement');
+    $hand = $manager->getHand(101);
+    $market = $manager->getMarket();
+    checkRefused(fn () => $sim->state->actExchange($ids($hand, 0, 1), $ids($market, 0), 101), 'paying too little');
+    checkRefused(fn () => $sim->state->actExchange($ids($hand, 1, 2), $ids($market, 1, 2), 101), 'several cards for several');
+    checkRefused(fn () => $sim->state->actExchange([], $ids($market, 1), 101), 'paying nothing');
+    checkRefused(fn () => $sim->state->actExchange($ids($hand, 0), [], 101), 'taking nothing');
+    checkRefused(fn () => $sim->state->actExchange($ids($hand, 1, 1), $ids($market, 0), 101), 'paying twice with one card');
+    checkRefused(fn () => $sim->state->actExchange($ids($manager->getHand(102), 0), $ids($market, 2), 101), "paying with another player's card");
+    check($manager->countHand(101) === 5 && count($manager->getMarket()) === 8, 'refused exchanges change nothing');
+    check($sim->state->actExchange($ids($hand, 0, 1, 2), $ids($market, 0), 101) === DiscardMarket::class, 'example 2: surplus on the Market');
+    $sim->enter(DiscardMarket::class);
+    check($sim->args() === ['count' => 2], 'example 2: two cards to discard');
+    checkRefused(fn () => $sim->state->actDiscardMarket($ids($manager->getMarket(), 0), 101), 'discarding too few Market cards');
+    check($sim->state->actDiscardMarket($ids($manager->getMarket(), 0, 9), 101) === NextPlayer::class, 'example 2: turn ends');
+    check(count($manager->getMarket()) === 8 && $manager->countHand(101) === 3, 'example 2: final position');
+
+    // A full hand can exceed the limit when one card buys several.
+    $sim = $start($types('Honey', 'Onion', 'Onion', 'Onion', 'Onion', 'Onion', 'Onion', 'Onion'), [...$types('Pork', 'Honey'), ...$potatoes]);
+    $manager = $sim->game->ingredients;
+    $count = $manager->countHand(101);
+    $next = $sim->state->actExchange($ids($manager->getHand(101), 0), $ids($manager->getMarket(), 2, 3, 4), 101);
+    check($manager->countHand(101) === $count + 2 && $next === DiscardSurplus::class, 'hand limit applies after an exchange');
+
+    // Replacing the Market is free, and needs three identical cards.
+    $sim = $start($types('Onion'), [...$types('Pork', 'Honey'), ...$potatoes]);
+    $manager = $sim->game->ingredients;
+    $before = $ids($manager->getMarket(), ...range(0, 7));
+    check($sim->state->actReplaceMarket(101) === PlayerTurn::class, 'replacing the Market keeps the turn');
+    check(array_intersect($before, $ids($manager->getMarket(), ...range(0, 7))) === [] && $manager->getPiles()['discard'] === 8, 'all Market cards replaced');
+    $sim = $start($types('Onion'), $types('Pork', 'Pork', 'Honey', 'Honey', 'Potato', 'Potato', 'Onion', 'Onion'));
+    check(!$sim->args()['canReplaceMarket'], 'pairs do not allow a replacement');
+    checkRefused(fn () => $sim->state->actReplaceMarket(101), 'replacing without three identical cards');
+}
+
+/** Take a random step: often an exchange or a free replacement, otherwise whatever the zombie code picks. */
+function randomStep(Simulation $sim): string
+{
+    $playerId = $sim->game->activePlayerId;
+    if ($sim->state instanceof PlayerTurn) {
+        if ($sim->args()['canReplaceMarket'] && mt_rand(0, 1)) {
+            return $sim->state->actReplaceMarket($playerId);
+        }
+        if (mt_rand(0, 2) === 0) {
+            $hand = array_map(fn ($card) => $card->id, $sim->game->ingredients->getHand($playerId));
+            $market = array_map(fn ($card) => $card->id, $sim->game->ingredients->getMarket());
+            shuffle($hand);
+            shuffle($market);
+            [$placed, $taken] = mt_rand(0, 1) ? [1, mt_rand(1, 3)] : [mt_rand(1, 3), 1];
+            try {
+                return $sim->state->actExchange(array_slice($hand, 0, $placed), array_slice($market, 0, $taken), $playerId);
+            } catch (UserException) {
+                // Not affordable: fall through to another action.
+            }
+        }
+    }
+
+    return $sim->state->zombie($playerId);
+}
+
 /** Nobody receives another player's hand, or any recipe but their own. */
 function checkPrivacy(Simulation $sim): void
 {
@@ -235,12 +336,12 @@ function checkPrivacy(Simulation $sim): void
             check($event['name'] !== 'cardsDrawn' || !isset($event['args']['cards']), 'drawn cards are never announced');
         }
         if ($event['kind'] === 'state') {
-            check(array_diff(array_keys($event['args']), ['_private', 'canDraw', 'count']) === [], 'only known public arguments');
+            check(array_diff(array_keys($event['args']), ['_private', 'canDraw', 'canReplaceMarket', 'count']) === [], 'only known public arguments');
         }
     }
 }
 
-/** Play random legal moves. The zombie code picks them, so it is exercised too. */
+/** Play random legal moves. The zombie code picks many of them, so it is exercised too. */
 function playGame(int $playerCount, int $steps): Simulation
 {
     $sim = new Simulation($playerCount);
@@ -249,7 +350,7 @@ function playGame(int $playerCount, int $steps): Simulation
         $sim->follow(null);
     }
     for ($i = 0; $i < $steps; $i++) {
-        $sim->follow($sim->state->zombie($sim->game->activePlayerId));
+        $sim->follow(randomStep($sim));
         $sim->checkInvariants();
     }
     checkPrivacy($sim);
@@ -262,17 +363,20 @@ testMaterial();
 echo "ok material\n";
 testIllegalActions();
 echo "ok illegal actions\n";
+testExchange();
+echo "ok exchange\n";
 foreach (range(2, 7) as $playerCount) {
     testSetup($playerCount);
     $sim = playGame($playerCount, 400);
     check(($sim->seen[DiscardSurplus::class] ?? 0) > 0, 'the discard state was reached');
+    check(($sim->seen[DiscardMarket::class] ?? 0) > 0, 'the Market discard state was reached');
     $deckSizes = array_map(fn ($e) => $e['args']['piles']['deck'], array_values(array_filter($sim->events, fn ($e) => isset($e['args']['piles']))));
     $reshuffles = 0;
     foreach ($deckSizes as $i => $size) {
         $reshuffles += (int)($i > 0 && $size > $deckSizes[$i - 1]);
     }
     check($reshuffles > 0, 'the discard pile was reshuffled');
-    echo "ok $playerCount players: 400 steps, {$sim->seen[DiscardSurplus::class]} discards, $reshuffles reshuffles\n";
+    echo "ok $playerCount players: 400 steps, {$sim->seen[DiscardSurplus::class]} hand discards, {$sim->seen[DiscardMarket::class]} Market discards, $reshuffles reshuffles\n";
 }
 
 if (isset($argv[1])) {
@@ -282,8 +386,8 @@ if (isset($argv[1])) {
         $sim->state->zombie($playerId);
         $sim->follow(null);
     }
-    for ($i = 0; $i < 60; $i++) {
-        $sim->follow($sim->state->zombie($sim->game->activePlayerId));
+    for ($i = 0; $i < 120; $i++) {
+        $sim->follow(randomStep($sim));
     }
     $end = [101 => $sim->datas(101), SPECTATOR => $sim->datas(SPECTATOR)];
     file_put_contents($argv[1], json_encode(['start' => $start, 'events' => $sim->events, 'end' => $end], JSON_THROW_ON_ERROR));

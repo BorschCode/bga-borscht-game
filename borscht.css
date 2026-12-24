@@ -86,6 +86,7 @@
 }
 
 .bo-card-name {
+    font-size: 14px;
     font-weight: bold;
     text-align: center;
     overflow-wrap: anywhere;
@@ -192,6 +193,21 @@
     list-style: none;
 }
 
+/* Bullet and hanging indent: a wrapped name must not look like two ingredients */
+.bo-recipe-ingredients li {
+    break-inside: avoid;
+    margin: 0;
+    padding-left: 12px;
+    text-indent: -12px;
+}
+
+.bo-recipe-ingredients li:not(.bo-cooked)::before {
+    content: '•';
+    display: inline-block;
+    width: 12px;
+    text-indent: 0;
+}
+
 .bo-cooked {
     color: #3b6323;
     font-weight: bold;
@@ -234,6 +250,16 @@
 .bo-selectable.bo-selected {
     outline: 5px solid #e08a00;
     transform: translateY(-6px);
+}
+
+/* Legal, but not in the player's recipe */
+.bo-selectable.bo-off-recipe {
+    outline-style: dashed;
+    outline-color: #8a7a6c;
+}
+
+.bo-selectable.bo-off-recipe.bo-selected {
+    outline-color: #e08a00;
 }
 
 @keyframes bo-appear {

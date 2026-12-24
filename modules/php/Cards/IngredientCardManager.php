@@ -24,6 +24,8 @@ class IngredientCardManager
     public const MARKET_SIZE = 8;
     public const CARDS_PER_DRAW = 2;
     public const HAND_LIMIT = 8;
+    /** This many identical Market cards let a player replace the whole Market. */
+    public const IDENTICAL_TO_REPLACE = 3;
 
     /** @var ItemManager<IngredientCard> */
     private ItemManager $items;
@@ -157,6 +159,101 @@ class IngredientCardManager
     public function discard(array $cards): void
     {
         $this->items->moveItems($cards, self::DISCARD);
+    }
+
+    /** How many cards must leave the Market to bring it back to its normal size. */
+    public function countMarketSurplus(): int
+    {
+        return max(0, $this->items->countItemsInLocation(self::MARKET) - self::MARKET_SIZE);
+    }
+
+    /** Whether enough identical ingredients are on the Market to replace it for free. */
+    public function canReplaceMarket(): bool
+    {
+        $types = array_map(static fn (IngredientCard $card): int => $card->type, $this->getMarket());
+
+        return $types !== [] && max(array_count_values($types)) >= self::IDENTICAL_TO_REPLACE;
+    }
+
+    /**
+     * Swap cards, already checked as a legal exchange, between a hand and the Market.
+     *
+     * @param list<IngredientCard> $placed from the player's hand
+     * @param list<IngredientCard> $taken from the Market
+     */
+    public function exchange(array $placed, array $taken, int $playerId): void
+    {
+        $this->items->moveItems($taken, [self::HAND, $playerId]);
+        $this->items->moveItems($placed, self::MARKET);
+    }
+
+    /**
+     * Fill the Market up to its normal size from the deck.
+     *
+     * @return list<IngredientCard> the new cards
+     */
+    public function refillMarket(): array
+    {
+        $missing = self::MARKET_SIZE - $this->items->countItemsInLocation(self::MARKET);
+
+        return $missing > 0 ? $this->items->pickItems($missing, self::DECK, self::MARKET)->values() : [];
+    }
+
+    /** Discard every Market card and lay out new ones. */
+    public function replaceMarket(): void
+    {
+        $this->discard($this->getMarket());
+        $this->refillMarket();
+    }
+
+    /**
+     * Total cost of some cards.
+     *
+     * @param list<IngredientCard> $cards
+     */
+    public static function totalCost(array $cards): int
+    {
+        $definitions = Material::ingredients();
+
+        return array_sum(array_map(static fn (IngredientCard $card): int => $definitions[$card->type]['cost'], $cards));
+    }
+
+    /**
+     * Pick the cards with the given IDs.
+     *
+     * @param list<IngredientCard> $cards
+     * @param int[] $ids
+     * @return list<IngredientCard>|null null when an ID is missing from the cards or repeated
+     */
+    public static function selectByIds(array $cards, array $ids): ?array
+    {
+        $selected = array_values(array_filter(
+            $cards,
+            static fn (IngredientCard $card): bool => in_array($card->id, $ids, true),
+        ));
+
+        return count($selected) === count($ids) ? $selected : null;
+    }
+
+    /**
+     * Card names as a nested log argument, so that each player reads them in their own language.
+     *
+     * @param list<IngredientCard> $cards
+     * @return array{log: string, args: array<string, mixed>}
+     */
+    public static function namesForLog(array $cards): array
+    {
+        $definitions = Material::ingredients();
+        $args = [];
+        foreach ($cards as $i => $card) {
+            $args["card$i"] = $definitions[$card->type]['name'];
+        }
+        $keys = array_keys($args);
+
+        return [
+            'log' => implode(', ', array_map(static fn (string $key): string => '${' . $key . '}', $keys)),
+            'args' => $args + ['i18n' => $keys],
+        ];
     }
 
     /**
