@@ -15,54 +15,34 @@ declare(strict_types=1);
 
 namespace Bga\Games\borscht;
 
-use Bga\Games\borscht\States\PlayerTurn;
-use Bga\GameFramework\Components\Counters\PlayerCounter;
+use Bga\Games\borscht\Cards\IngredientCardManager;
+use Bga\Games\borscht\Cards\RecipeCardManager;
+use Bga\Games\borscht\States\ChooseRecipe;
 
 class Game extends \Bga\GameFramework\Table
 {
-    public static array $CARD_TYPES;
+    /** Global holding the ID of the first player. Set during setup, public, never changes. */
+    private const FIRST_PLAYER = 'firstPlayer';
 
-    public PlayerCounter $playerEnergy;
+    public IngredientCardManager $ingredients;
+    public RecipeCardManager $recipes;
 
-    /**
-     * Your global variables labels:
-     *
-     * Here, you can assign labels to global variables you are using for this game. You can use any number of global
-     * variables with IDs between 10 and 99. If you want to store any type instead of int, use $this->globals instead.
-     *
-     * NOTE: afterward, you can get/set the global variables with `getGameStateValue`, `setGameStateInitialValue` or
-     * `setGameStateValue` functions.
-     */
+    /** Create the item managers and configure notifications. */
     public function __construct()
     {
         parent::__construct();
 
-        $this->playerEnergy = $this->bga->counterFactory->createPlayerCounter('energy');
-
-        self::$CARD_TYPES = [
-            1 => [
-                "card_name" => clienttranslate('Troll'), // ...
-            ],
-            2 => [
-                "card_name" => clienttranslate('Goblin'), // ...
-            ],
-            // ...
-        ];
-
-        /* example of notification decorator.
-        // automatically complete notification args when needed
-        $this->bga->notify->addDecorator(function(string $message, array $args) {
+        $this->bga->notify->alwaysMergePrivate();
+        $this->bga->notify->addDecorator(function (string $message, array $args): array {
             if (isset($args['player_id']) && !isset($args['player_name']) && str_contains($message, '${player_name}')) {
                 $args['player_name'] = $this->getPlayerNameById($args['player_id']);
             }
-        
-            if (isset($args['card_id']) && !isset($args['card_name']) && str_contains($message, '${card_name}')) {
-                $args['card_name'] = self::$CARD_TYPES[$args['card_id']]['card_name'];
-                $args['i18n'][] = ['card_name'];
-            }
-            
+
             return $args;
-        });*/
+        });
+
+        $this->ingredients = new IngredientCardManager($this->bga);
+        $this->recipes = new RecipeCardManager($this->bga);
     }
 
     /**
@@ -76,8 +56,7 @@ class Game extends \Bga\GameFramework\Table
      */
     public function getGameProgression()
     {
-        // TODO: compute and return the game progression
-
+        // TODO: derive this from public information only; recipe completion is secret.
         return 0;
     }
 
@@ -121,21 +100,29 @@ class Game extends \Bga\GameFramework\Table
      */
     protected function getAllDatas(int $currentPlayerId): array
     {
-        $result = [];
-        // WARNING: We must only return information visible by the current player (using $currentPlayerId).
+        $players = [];
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+            $playerId = (int)$playerId;
+            $players[$playerId] = [
+                'id' => $playerId,
+                'no' => (int)$this->getPlayerNoById($playerId),
+                'handCount' => $this->ingredients->countHand($playerId),
+                'hasRecipe' => $this->recipes->getChosen($playerId) !== null,
+                'borscht' => IngredientCardManager::toClient($this->ingredients->getBorscht($playerId)),
+            ];
+        }
 
-        $result["players"] = array_map(
-            static fn (array $player): array => [
-                "id" => (int)$player["player_id"],
-                "no" => (int)$player["player_no"],
-            ],
-            $this->loadPlayersBasicInfos(),
-        );
-        $this->playerEnergy->fillResult($result);
-
-        // TODO: Gather all information about current game situation (visible by player $currentPlayerId).
-
-        return $result;
+        return [
+            'players' => $players,
+            'firstPlayerId' => $this->bga->globals->get(self::FIRST_PLAYER),
+            'ingredientTypes' => Material::ingredients(),
+            'recipeTypes' => Material::recipes(),
+            'market' => IngredientCardManager::toClient($this->ingredients->getMarket()),
+            'piles' => $this->ingredients->getPiles(),
+            // The viewer's own secrets. A spectator owns no cards, so these stay empty.
+            'hand' => IngredientCardManager::toClient($this->ingredients->getHand($currentPlayerId)),
+            'recipe' => $this->recipes->getChosen($currentPlayerId)?->toClient(),
+        ];
     }
 
     /**
@@ -144,7 +131,8 @@ class Game extends \Bga\GameFramework\Table
      */
     protected function setupNewGame($players, $options = [])
     {
-        $this->playerEnergy->initDb(array_keys($players), initialValue: 2);
+        $this->ingredients->initDb();
+        $this->recipes->initDb();
 
         // Set the colors of the players with HTML color code. The default below is red/green/blue/orange/brown. The
         // number of colors defined here must correspond to the maximum number of players allowed for the gams.
@@ -175,31 +163,14 @@ class Game extends \Bga\GameFramework\Table
         $this->reattributeColorsBasedOnPreferences($players, $gameinfos["player_colors"]);
         $this->reloadPlayersBasicInfos();
 
-        // Init global values with their initial values.
+        $playerIds = array_map(intval(...), array_keys($players));
+        $this->ingredients->setup($playerIds);
+        $this->recipes->setup($playerIds);
 
-        // Init game statistics.
-        //
-        // NOTE: statistics used in this file must be defined in your `stats.inc.php` file.
-
-        // Dummy content.
-        // $this->tableStats->init('table_teststat1', 0);
-        // $this->playerStats->init('player_teststat1', 0);
-
-        // TODO: Setup the initial game situation here.
-
-        // Activate first player once everything has been initialized and ready.
+        // The rulebook gives the first turn to whoever last cooked or ate borscht. BGA's seating order decides instead.
         $this->activeNextPlayer();
+        $this->bga->globals->set(self::FIRST_PLAYER, (int)$this->getActivePlayerId());
 
-        return PlayerTurn::class;
+        return ChooseRecipe::class;
     }
-
-    /*
-    Example of a debug function that moves a card of the given type into a player's hand. This assumes $this->cards is an ItemManager.
-    public function debug_setCardInHand(int $cardType, int $playerId) {
-        $card = $this->cards->getItemsByFieldName('type', $cardType, limit: 1)->first();
-        if ($card !== null) {
-            $this->cards->moveItem($card, ['hand', $playerId]);
-        }
-    }
-    */
 }

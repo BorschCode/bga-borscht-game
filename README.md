@@ -11,7 +11,7 @@ Compete with other players in cooking borscht! Collect ingredients, trade produc
 ---
 
 <p align="center">
-  <img src="img/bast-nastilna-hra-borshch.jpg" width="800" alt="Borscht — Ukrainian board game by Oleksandr Kuksin, board setup with ingredients and market cards">
+  <img src="img/play-process.webp" width="800" alt="Borscht — Ukrainian board game by Oleksandr Kuksin, cards laid out during play">
 </p>
 <p align="center"><em>Borscht — Ukrainian board game by Oleksandr Kuksin.</em></p>
 
@@ -115,7 +115,10 @@ The project uses the Board Game Arena Studio development framework.
 │   │   └── Game.php
 │   └── js/
 │       └── Game.js
-├── img/
+├── img/                  # Images; inventory in img/ASSETS.md
+│   └── recipe/           # Recipe artwork
+├── docs/                 # Rules summaries and ingredient card data
+├── tranlsates/           # Recipe text (CSV)
 ├── gameinfos.jsonc
 ├── stats.jsonc
 └── README.md
@@ -206,6 +209,6 @@ The developer's own original contributions to this digital adaptation are licens
 ### Original game materials
 The original board game Borscht (2024), its rules, artwork, illustrations, card designs, and other intellectual property remain the property of their respective rights holders.
 
-**No original game artwork is currently included in this repository.** The `img/` directory contains no game assets from the original board game.
+The `img/` directory contains photos and artwork from the original board game. Their usage rights have not been confirmed; see [`img/ASSETS.md`](img/ASSETS.md).
 
 Any commercial distribution, publication, or use of original game assets is subject to the necessary permissions and licensing agreements.

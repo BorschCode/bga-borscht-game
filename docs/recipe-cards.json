@@ -1,0 +1,1052 @@
+{
+  "ingredients": [
+    {
+      "id": 1,
+      "key": "potato",
+      "name_en": "Potato",
+      "cost": 1,
+      "vp": 0,
+      "type": "common",
+      "copies": 9
+    },
+    {
+      "id": 2,
+      "key": "onion",
+      "name_en": "Onion",
+      "cost": 1,
+      "vp": 1,
+      "type": "common",
+      "copies": 9
+    },
+    {
+      "id": 3,
+      "key": "carrot",
+      "name_en": "Carrot",
+      "cost": 2,
+      "vp": 0,
+      "type": "common",
+      "copies": 9
+    },
+    {
+      "id": 4,
+      "key": "beetroot",
+      "name_en": "Beetroot",
+      "cost": 2,
+      "vp": 1,
+      "type": "common",
+      "copies": 7
+    },
+    {
+      "id": 5,
+      "key": "white_cabbage",
+      "name_en": "White Cabbage",
+      "cost": 1,
+      "vp": 1,
+      "type": "common",
+      "copies": 7
+    },
+    {
+      "id": 6,
+      "key": "celery_root",
+      "name_en": "Celery Root",
+      "cost": 2,
+      "vp": 1,
+      "type": "common",
+      "copies": 7
+    },
+    {
+      "id": 7,
+      "key": "tomato_paste",
+      "name_en": "Tomato Paste",
+      "cost": 2,
+      "vp": 1,
+      "type": "common",
+      "copies": 6
+    },
+    {
+      "id": 8,
+      "key": "fresh_tomato",
+      "name_en": "Fresh Tomato",
+      "cost": 2,
+      "vp": 2,
+      "type": "common",
+      "copies": 6
+    },
+    {
+      "id": 9,
+      "key": "pork",
+      "name_en": "Pork",
+      "cost": 2,
+      "vp": 1,
+      "type": "common",
+      "copies": 6
+    },
+    {
+      "id": 10,
+      "key": "bell_pepper",
+      "name_en": "Bell Pepper",
+      "cost": 2,
+      "vp": 2,
+      "type": "common",
+      "copies": 6
+    },
+    {
+      "id": 11,
+      "key": "beef",
+      "name_en": "Beef",
+      "cost": 3,
+      "vp": 2,
+      "type": "rare",
+      "copies": 4
+    },
+    {
+      "id": 12,
+      "key": "flour",
+      "name_en": "Flour",
+      "cost": 3,
+      "vp": 2,
+      "type": "rare",
+      "copies": 4
+    },
+    {
+      "id": 13,
+      "key": "eggs",
+      "name_en": "Eggs",
+      "cost": 4,
+      "vp": 3,
+      "type": "rare",
+      "copies": 4
+    },
+    {
+      "id": 14,
+      "key": "beans",
+      "name_en": "Beans",
+      "cost": 3,
+      "vp": 2,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 15,
+      "key": "mushrooms",
+      "name_en": "Mushrooms",
+      "cost": 3,
+      "vp": 2,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 16,
+      "key": "sauerkraut",
+      "name_en": "Sauerkraut",
+      "cost": 3,
+      "vp": 2,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 17,
+      "key": "white_beet",
+      "name_en": "White Beet",
+      "cost": 5,
+      "vp": 4,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 18,
+      "key": "fish",
+      "name_en": "Fish",
+      "cost": 5,
+      "vp": 3,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 19,
+      "key": "beetroot_kvass",
+      "name_en": "Beetroot Kvass",
+      "cost": 6,
+      "vp": 3,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 20,
+      "key": "homemade_sausage",
+      "name_en": "Homemade Sausage",
+      "cost": 6,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 21,
+      "key": "honey",
+      "name_en": "Honey",
+      "cost": 6,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 22,
+      "key": "mutton_on_bone",
+      "name_en": "Mutton on Bone",
+      "cost": 6,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 23,
+      "key": "chicken",
+      "name_en": "Chicken",
+      "cost": 5,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 24,
+      "key": "eggplant",
+      "name_en": "Eggplant",
+      "cost": 4,
+      "vp": 2,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 25,
+      "key": "pickled_tomato",
+      "name_en": "Pickled Tomato",
+      "cost": 6,
+      "vp": 3,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 26,
+      "key": "smoked_pear",
+      "name_en": "Smoked Pear",
+      "cost": 6,
+      "vp": 4,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 27,
+      "key": "sorrel",
+      "name_en": "Sorrel",
+      "cost": 5,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 28,
+      "key": "prunes",
+      "name_en": "Prunes",
+      "cost": 5,
+      "vp": 3,
+      "type": "rare",
+      "copies": 3
+    },
+    {
+      "id": 29,
+      "key": "apple",
+      "name_en": "Apple",
+      "cost": 6,
+      "vp": 4,
+      "type": "rare",
+      "copies": 2
+    },
+    {
+      "id": 30,
+      "key": "hot_pepper",
+      "name_en": "Hot Pepper",
+      "cost": 4,
+      "vp": null,
+      "type": "special",
+      "copies": 5,
+      "copies_placeholder": true
+    },
+    {
+      "id": 31,
+      "key": "black_pepper",
+      "name_en": "Black Pepper",
+      "cost": 3,
+      "vp": null,
+      "type": "special",
+      "copies": 5
+    },
+    {
+      "id": 32,
+      "key": "sour_cream",
+      "name_en": "Sour Cream",
+      "cost": 4,
+      "vp": null,
+      "type": "special",
+      "copies": 5
+    },
+    {
+      "id": 33,
+      "key": "ginger",
+      "name_en": "Ginger",
+      "cost": 3,
+      "vp": null,
+      "type": "special",
+      "copies": 4,
+      "copies_placeholder": true
+    },
+    {
+      "id": 34,
+      "key": "cinnamon",
+      "name_en": "Cinnamon",
+      "cost": 5,
+      "vp": null,
+      "type": "special",
+      "copies": 4,
+      "copies_placeholder": true
+    },
+    {
+      "id": 35,
+      "key": "olive_oil",
+      "name_en": "Olive Oil",
+      "cost": 3,
+      "vp": null,
+      "type": "special",
+      "copies": 4,
+      "copies_placeholder": true
+    },
+    {
+      "id": 36,
+      "key": "paprika",
+      "name_en": "Paprika",
+      "cost": 4,
+      "vp": null,
+      "type": "special",
+      "copies": 4,
+      "copies_placeholder": true
+    },
+    {
+      "id": 37,
+      "key": "vinnytsia_salo",
+      "name_en": "Vinnytsia Bacon / Salo",
+      "cost": 6,
+      "vp": null,
+      "type": "additional",
+      "copies": 4,
+      "copies_placeholder": true
+    },
+    {
+      "id": 38,
+      "key": "bay_leaf",
+      "name_en": "Bay Leaf",
+      "cost": 4,
+      "vp": 3,
+      "type": "additional",
+      "copies": 5,
+      "copies_placeholder": true
+    },
+    {
+      "id": 39,
+      "key": "salt",
+      "name_en": "Salt",
+      "cost": 1,
+      "vp": 2,
+      "type": "additional",
+      "copies": 5,
+      "copies_placeholder": true
+    },
+    {
+      "id": 40,
+      "key": "garlic",
+      "name_en": "Garlic",
+      "cost": 5,
+      "vp": 4,
+      "type": "additional",
+      "copies": 5,
+      "copies_placeholder": true
+    },
+    {
+      "id": 41,
+      "key": "herb_bundle",
+      "name_en": "Herb Bundle",
+      "cost": 2,
+      "vp": 2,
+      "type": "additional",
+      "copies": 5,
+      "copies_placeholder": true
+    },
+    {
+      "id": 42,
+      "key": "rye_bread",
+      "name_en": "Rye Bread",
+      "cost": 6,
+      "vp": 5,
+      "type": "additional",
+      "copies": 5,
+      "copies_placeholder": true
+    }
+  ],
+  "recipes": [
+    {
+      "id": 1,
+      "key": "borscht-with-smoked-pear",
+      "name_en": "Borscht with smoked pear",
+      "name_uk": "Борщ із копченою грушею",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 11,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "tomato_paste",
+        "fresh_tomato",
+        "pork",
+        "bell_pepper",
+        "smoked_pear"
+      ]
+    },
+    {
+      "id": 2,
+      "key": "fasting-borscht-with-smoked-pear",
+      "name_en": "Fasting borscht with smoked pear",
+      "name_uk": "Пісний борщ із копченою грушею",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 10,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "tomato_paste",
+        "bell_pepper",
+        "beans",
+        "smoked_pear"
+      ]
+    },
+    {
+      "id": 3,
+      "key": "borscht-with-meatballs",
+      "name_en": "Borscht with meatballs",
+      "name_uk": "Борщ із фрикадельками",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 6,
+          "vp": 4
+        },
+        {
+          "ingredients": 8,
+          "vp": 5
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "bell_pepper",
+        "chicken"
+      ]
+    },
+    {
+      "id": 4,
+      "key": "borscht-with-eggplants",
+      "name_en": "Borscht with eggplants",
+      "name_uk": "Борщ із баклажанами",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 10,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "fresh_tomato",
+        "pork",
+        "beans",
+        "eggplant"
+      ]
+    },
+    {
+      "id": 5,
+      "key": "hutsul-borscht",
+      "name_en": "Hutsul borscht",
+      "name_uk": "Гуцульський борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 5,
+          "vp": 5
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beef",
+        "white_beet",
+        "beetroot_kvass",
+        "homemade_sausage"
+      ]
+    },
+    {
+      "id": 6,
+      "key": "poltava-borscht",
+      "name_en": "Poltava borscht",
+      "name_uk": "Полтавський борщ",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 10,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "pork",
+        "bell_pepper",
+        "flour",
+        "eggs"
+      ]
+    },
+    {
+      "id": 7,
+      "key": "fasting-borscht-with-dumplings-and-kvass",
+      "name_en": "Fasting borscht with dumplings and kvass",
+      "name_uk": "Пісний борщ із галушками та квасом",
+      "doneness": [
+        {
+          "ingredients": 8,
+          "vp": 3
+        },
+        {
+          "ingredients": 10,
+          "vp": 4
+        },
+        {
+          "ingredients": 12,
+          "vp": 6
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "tomato_paste",
+        "bell_pepper",
+        "flour",
+        "eggs",
+        "sauerkraut",
+        "beetroot_kvass"
+      ]
+    },
+    {
+      "id": 8,
+      "key": "donetsk-borscht",
+      "name_en": "Donetsk borscht",
+      "name_uk": "Донецький борщ",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 7
+        },
+        {
+          "ingredients": 10,
+          "vp": 9
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "fresh_tomato",
+        "beef",
+        "sauerkraut",
+        "fish"
+      ]
+    },
+    {
+      "id": 9,
+      "key": "crimean-tatar-borscht",
+      "name_en": "Crimean Tatar borscht",
+      "name_uk": "Кримськотатарський борщ",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 8,
+          "vp": 6
+        },
+        {
+          "ingredients": 10,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "fresh_tomato",
+        "bell_pepper",
+        "eggs",
+        "mutton_on_bone"
+      ]
+    },
+    {
+      "id": 10,
+      "key": "zakarpattia-borscht-bogratch",
+      "name_en": "Zakarpattia borscht-bogratch",
+      "name_uk": "Закарпатський борщ-бограч",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 3
+        },
+        {
+          "ingredients": 7,
+          "vp": 4
+        },
+        {
+          "ingredients": 10,
+          "vp": 6
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "tomato_paste",
+        "pork",
+        "bell_pepper",
+        "homemade_sausage"
+      ]
+    },
+    {
+      "id": 11,
+      "key": "polissia-borscht",
+      "name_en": "Polissia borscht",
+      "name_uk": "Поліський борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 4
+        },
+        {
+          "ingredients": 6,
+          "vp": 7
+        },
+        {
+          "ingredients": 8,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "pork",
+        "sauerkraut",
+        "honey"
+      ]
+    },
+    {
+      "id": 12,
+      "key": "fasting-borscht-with-mushroom-dumplings",
+      "name_en": "Fasting borscht with mushroom dumplings",
+      "name_uk": "Пісний борщ із грибними кльоцками",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 10,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "flour",
+        "eggs",
+        "beans",
+        "mushrooms"
+      ]
+    },
+    {
+      "id": 13,
+      "key": "yellow-borscht",
+      "name_en": "Yellow borscht",
+      "name_uk": "Жовтий борщ",
+      "doneness": [
+        {
+          "ingredients": 7,
+          "vp": 6
+        },
+        {
+          "ingredients": 9,
+          "vp": 7
+        },
+        {
+          "ingredients": 11,
+          "vp": 8
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "white_cabbage",
+        "celery_root",
+        "fresh_tomato",
+        "pork",
+        "bell_pepper",
+        "mushrooms",
+        "white_beet",
+        "eggplant"
+      ]
+    },
+    {
+      "id": 14,
+      "key": "lviv-borscht",
+      "name_en": "Lviv borscht",
+      "name_uk": "Львівський борщ",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 7
+        },
+        {
+          "ingredients": 10,
+          "vp": 9
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "fresh_tomato",
+        "beef",
+        "beans",
+        "mushrooms"
+      ]
+    },
+    {
+      "id": 15,
+      "key": "ivano-frankivsk-borscht",
+      "name_en": "Ivano-Frankivsk borscht",
+      "name_uk": "Івано-франківський борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 4
+        },
+        {
+          "ingredients": 6,
+          "vp": 6
+        },
+        {
+          "ingredients": 8,
+          "vp": 7
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "beef",
+        "apple"
+      ]
+    },
+    {
+      "id": 16,
+      "key": "odesa-borscht",
+      "name_en": "Odesa borscht",
+      "name_uk": "Одеський борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 6,
+          "vp": 5
+        },
+        {
+          "ingredients": 8,
+          "vp": 6
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "white_cabbage",
+        "fresh_tomato",
+        "white_beet",
+        "fish",
+        "pickled_tomato"
+      ]
+    },
+    {
+      "id": 17,
+      "key": "cherkasy-borscht",
+      "name_en": "Cherkasy borscht",
+      "name_uk": "Черкаський борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 6,
+          "vp": 4
+        },
+        {
+          "ingredients": 9,
+          "vp": 6
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "fresh_tomato",
+        "flour",
+        "fish"
+      ]
+    },
+    {
+      "id": 18,
+      "key": "green-borscht-with-chicken-broth",
+      "name_en": "Green borscht with chicken broth",
+      "name_uk": "Зелений борщ на курячому бульйоні",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 7
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "celery_root",
+        "eggs",
+        "chicken",
+        "sorrel"
+      ]
+    },
+    {
+      "id": 19,
+      "key": "classic-green-borscht",
+      "name_en": "Classic green borscht",
+      "name_uk": "Класичний зелений борщ",
+      "doneness": [
+        {
+          "ingredients": 4,
+          "vp": 3
+        },
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 5
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "celery_root",
+        "pork",
+        "eggs",
+        "sorrel"
+      ]
+    },
+    {
+      "id": 20,
+      "key": "volyn-borscht",
+      "name_en": "Volyn borscht",
+      "name_uk": "Волинський борщ",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 4
+        },
+        {
+          "ingredients": 7,
+          "vp": 7
+        },
+        {
+          "ingredients": 10,
+          "vp": 9
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "tomato_paste",
+        "fresh_tomato",
+        "bell_pepper",
+        "mushrooms",
+        "prunes"
+      ]
+    },
+    {
+      "id": 21,
+      "key": "borscht-with-sour-tomatoes-and-prunes",
+      "name_en": "Borscht with sour tomatoes and prunes",
+      "name_uk": "Борщ із квашеними томатами та чорносливом",
+      "doneness": [
+        {
+          "ingredients": 5,
+          "vp": 3
+        },
+        {
+          "ingredients": 7,
+          "vp": 4
+        },
+        {
+          "ingredients": 9,
+          "vp": 7
+        }
+      ],
+      "ingredients": [
+        "potato",
+        "onion",
+        "carrot",
+        "beetroot",
+        "white_cabbage",
+        "celery_root",
+        "tomato_paste",
+        "pickled_tomato",
+        "prunes"
+      ]
+    }
+  ]
+}

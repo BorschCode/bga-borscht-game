@@ -1,120 +1,121 @@
 <?php
-/**
- * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
- */
 
 declare(strict_types=1);
 
 namespace Bga\Games\borscht\States;
 
-use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
+use Bga\GameFramework\StateType;
 use Bga\GameFramework\UserException;
+use Bga\Games\borscht\Cards\IngredientCard;
+use Bga\Games\borscht\Cards\IngredientCardManager;
 use Bga\Games\borscht\Game;
+use Bga\Games\borscht\Material;
 
+/**
+ * The active player performs exactly one action.
+ */
 class PlayerTurn extends GameState
 {
-    function __construct(
-        protected Game $game,
-    ) {
-        parent::__construct($game,
-            id: 10,
+    /** Declare the state. */
+    public function __construct(protected Game $game)
+    {
+        parent::__construct(
+            $game,
+            id: 20,
             type: StateType::ACTIVE_PLAYER,
+            description: clienttranslate('${actplayer} must take an action'),
+            descriptionMyTurn: clienttranslate('${you} must add an ingredient or take cards'),
         );
     }
 
-    /**
-     * Game state arguments, example content.
-     *
-     * This method returns some additional information that is very specific to the `PlayerTurn` game state.
-     */
-    public function getArgs(): array
+    /** Legal choices. Addable cards reveal hand contents, so only the active player receives them. */
+    public function getArgs(int $activePlayerId): array
     {
-        // Get some values from the current game situation from the database.
-
         return [
-            "playableCardsIds" => [1, 2],
+            'canDraw' => $this->game->ingredients->canDraw(),
+            '_private' => [
+                $activePlayerId => [
+                    'addableCardIds' => array_map(
+                        static fn (IngredientCard $card): int => $card->id,
+                        $this->game->ingredients->getAddableCards($activePlayerId),
+                    ),
+                ],
+            ],
         ];
-    }    
+    }
 
-    /**
-     * Player action, example content.
-     *
-     * In this scenario, each time a player plays a card, this method will be called. This method is called directly
-     * by the action trigger on the front side with `bgaPerformAction`.
-     *
-     * @throws UserException
-     */
+    /** Add one ingredient from hand to the player's own borscht. */
     #[PossibleAction]
-    public function actPlayCard(int $card_id, int $activePlayerId, array $args)
+    public function actAddIngredient(int $cardId, int $activePlayerId): string
     {
-        // check input values
-        $playableCardsIds = $args['playableCardsIds'];
-        if (!in_array($card_id, $playableCardsIds)) {
-            throw new UserException('Invalid card choice');
+        $card = array_find(
+            $this->game->ingredients->getAddableCards($activePlayerId),
+            static fn (IngredientCard $addable): bool => $addable->id === $cardId,
+        );
+        if ($card === null) {
+            throw new UserException(clienttranslate('You cannot add this card to your borscht'));
         }
 
-        // Add your game logic to play a card here.
-        $card_name = Game::$CARD_TYPES[$card_id]['card_name'];
+        $this->game->ingredients->addToBorscht($card, $activePlayerId);
 
-        // Notify all players about the card played.
-        $this->bga->notify->all("cardPlayed", clienttranslate('${player_name} plays ${card_name}'), [
-            "player_id" => $activePlayerId,
-            "player_name" => $this->game->getPlayerNameById($activePlayerId), // remove this line if you uncomment notification decorator
-            "card_name" => $card_name, // remove this line if you uncomment notification decorator
-            "card_id" => $card_id,
-            "i18n" => ['card_name'], // remove this line if you uncomment notification decorator
+        $this->bga->notify->all('ingredientAdded', clienttranslate('${player_name} adds ${card_name} to their borscht'), [
+            'player_id' => $activePlayerId,
+            'card' => $card->toClient(),
+            'card_name' => Material::ingredients()[$card->type]['name'],
+            'i18n' => ['card_name'],
+            'handCount' => $this->game->ingredients->countHand($activePlayerId),
         ]);
 
-        // in this example, the player gains 1 points each time he plays a card
-        $this->bga->playerScore->inc($activePlayerId, 1);
-
-        // at the end of the action, move to the next state
-        return NextPlayer::class;
+        return $this->endAction($activePlayerId);
     }
 
-    /**
-     * Player action, example content.
-     *
-     * In this scenario, each time a player pass, this method will be called. This method is called directly
-     * by the action trigger on the front side with `bgaPerformAction`.
-     */
+    /** Take the top cards of the ingredient deck. */
     #[PossibleAction]
-    public function actPass(int $activePlayerId)
+    public function actDraw(int $activePlayerId): string
     {
-        // Notify all players about the choice to pass.
-        $this->notify->all("pass", clienttranslate('${player_name} passes'), [
-            "player_id" => $activePlayerId,
-            "player_name" => $this->game->getPlayerNameById($activePlayerId), // remove this line if you uncomment notification decorator
+        if (!$this->game->ingredients->canDraw()) {
+            throw new UserException(clienttranslate('There are no cards left to take'));
+        }
+
+        $cards = $this->game->ingredients->draw($activePlayerId);
+
+        $this->bga->notify->player($activePlayerId, 'cardsReceived', '', [
+            'cards' => IngredientCardManager::toClient($cards),
+        ]);
+        $this->bga->notify->all('cardsDrawn', clienttranslate('${player_name} takes ${count} card(s) from the deck'), [
+            'player_id' => $activePlayerId,
+            'count' => count($cards),
+            'handCount' => $this->game->ingredients->countHand($activePlayerId),
+            'piles' => $this->game->ingredients->getPiles(),
         ]);
 
-        // in this example, the player gains 1 energy each time he passes
-        $this->game->playerEnergy->inc($activePlayerId, 1);
-
-        // at the end of the action, move to the next state
-        return NextPlayer::class;
+        return $this->endAction($activePlayerId);
     }
 
-    /**
-     * This method is called each time it is the turn of a player who has quit the game (= "zombie" player).
-     * You can do whatever you want in order to make sure the turn of this player ends appropriately
-     * (ex: play a random card).
-     * 
-     * See more about Zombie Mode: https://en.doc.boardgamearena.com/Zombie_Mode
-     *
-     * Important: your zombie code will be called when the player leaves the game. This action is triggered
-     * from the main site and propagated to the gameserver from a server, not from a browser.
-     * As a consequence, there is no current player associated to this action. In your zombieTurn function,
-     * you must _never_ use `getCurrentPlayerId()` or `getCurrentPlayerName()`, 
-     * but use the $playerId passed in parameter and $this->game->getPlayerNameById($playerId) instead.
-     */
-    function zombie(int $playerId) {
-        // Example of zombie level 0: return NextPlayer::class; or $this->actPass($playerId);
+    /** Play a random legal action for a player who left. */
+    public function zombie(int $playerId): string
+    {
+        $choices = array_map(
+            static fn (IngredientCard $card): int => $card->id,
+            $this->game->ingredients->getAddableCards($playerId),
+        );
+        if ($this->game->ingredients->canDraw()) {
+            $choices[] = 0; // 0 stands for drawing; card IDs start at 1
+        }
+        if ($choices === []) {
+            return NextPlayer::class;
+        }
 
-        // Example of zombie level 1:
-        $args = $this->getArgs();
-        $zombieChoice = $this->getRandomZombieChoice($args['playableCardsIds']); // random choice over possible moves
-        return $this->actPlayCard($zombieChoice, $playerId, $args); // this function will return the transition to the next state
+        $choice = $this->getRandomZombieChoice($choices);
+
+        return $choice === 0 ? $this->actDraw($playerId) : $this->actAddIngredient($choice, $playerId);
+    }
+
+    /** Next state once the action is resolved: surplus cards are discarded before the turn passes. */
+    private function endAction(int $playerId): string
+    {
+        return $this->game->ingredients->countSurplus($playerId) > 0 ? DiscardSurplus::class : NextPlayer::class;
     }
 }

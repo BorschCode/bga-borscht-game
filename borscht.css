@@ -5,58 +5,242 @@
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  */
 
-/*
-    This is the CSS stylesheet of your game User Interface.
-    
-    Styles defined on this file will be applied to HTML elements you create (in Game.js).
-    
-    Usually, you are using CSS to:
-    
-    1°) define the overall layout of your game
-        (ex: place the board on the top left, place player's hand beside, place the deck on the right, ...).
+/* Text-only cards for now. Card size is set here so that artwork can replace the backgrounds later. */
+#bo-table {
+    --bo-card-width: 96px;
+    --bo-card-height: 128px;
+    --bo-gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: #2b1a12;
+}
 
-    2°) create your CSS-sprites:
-        All images of your games should be gathered into a small number of image files. Then, using
-        background-image and background-position CSS properties, you create HTML blocks that can 
-        display these images correctly (see example below).
-    
-    3°) ... anything else:
-        It is really easy to add and remove CSS classes dynamically from your Javascript with
-        dojo.addClass and dojo.removeClass. It is also easy to check if an element has a class
-        (dojo.hasClass) or to get all elements with a specific class (dojo.query). This is why,
-        very often, using CSS classes for the logic of your user interface allow you to do complex
-        thing easily.
-        
-        
-     Note: on the production platform, this file will be compressed and comments will be removed.
-           Consequently, don't hesitate to put as many comments as necessary.
-*/
+.bo-zone {
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.65);
+}
 
+.bo-zone-title {
+    margin: 0 0 8px;
+}
 
-/* Note: you must not use any @import directive */
+.bo-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bo-gap);
+    min-height: var(--bo-card-height);
+}
 
+.bo-borscht:empty::before {
+    content: attr(data-empty);
+    align-self: center;
+    opacity: 0.7;
+}
 
-/********* You can start writing your CSS below this line: **********/
+/* Ingredient cards */
+.bo-card,
+.bo-card-back {
+    box-sizing: border-box;
+    width: var(--bo-card-width, 96px);
+    height: var(--bo-card-height, 128px);
+    border: 2px solid #5b4636;
+    border-radius: 8px;
+}
 
+.bo-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px;
+    border-top-width: 8px;
+    background: #fffaf0;
+    color: #2b1a12;
+    animation: bo-appear 0.4s ease-out;
+}
 
-/*
-    Example of CSS sprites (a black token and a white token, 20x20px each, embedded in the same "tokens.png" 40x20px image):
+.bo-card-back {
+    background: repeating-linear-gradient(45deg, #8c1c2b 0 8px, #a32638 8px 16px);
+}
 
-    .white_token {
-        background-image: url('img/tokens.png');
-        background-position: 0px 0px;
-    }
-    .black_token {
-        background-image: url('img/tokens.png');
-        background-position: -20px 0px;
-    }
-    .token {
-        width: 20px;
-        height: 20px;
-        background-repeat: none;
-    }
-*/
+.bo-type-common { border-color: #55803a; }
+.bo-type-rare { border-color: #2f6690; }
+.bo-type-special { border-color: #a32638; }
+.bo-type-additional { border-color: #b07a10; }
 
+.bo-card-values {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+}
 
+.bo-cost {
+    min-width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #5b4636;
+    color: #fff;
+    line-height: 22px;
+    text-align: center;
+}
 
+.bo-card-name {
+    font-weight: bold;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
 
+.bo-card-category {
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Market and piles */
+.bo-market-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.bo-market-row .bo-cards {
+    flex: 1 1 300px;
+}
+
+.bo-piles {
+    display: flex;
+    gap: var(--bo-gap);
+}
+
+.bo-pile {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--bo-card-width);
+    height: var(--bo-card-height);
+    border-radius: 8px;
+}
+
+.bo-pile.bo-empty {
+    border: 2px dashed #5b4636;
+}
+
+.bo-pile.bo-empty .bo-card-back {
+    display: none;
+}
+
+.bo-pile-count {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    min-width: 24px;
+    padding: 2px 4px;
+    border-radius: 12px;
+    background: #2b1a12;
+    color: #fff;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Keep the label clear of the pile count */
+#bo-discard .bo-card-category {
+    text-align: left;
+}
+
+/* Recipes */
+#bo-offer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+#bo-offer:empty {
+    display: none;
+}
+
+#bo-my-zone {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.bo-my-hand {
+    flex: 1 1 320px;
+}
+
+.bo-recipe {
+    box-sizing: border-box;
+    width: 260px;
+    max-width: 100%;
+    padding: 10px;
+    border: 2px solid #8c1c2b;
+    border-radius: 8px;
+    background: #fff4e6;
+    color: #2b1a12;
+}
+
+.bo-recipe-name {
+    margin-bottom: 6px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.bo-recipe-ingredients {
+    margin: 0 0 8px;
+    padding: 0;
+    columns: 2;
+    list-style: none;
+}
+
+.bo-cooked {
+    color: #3b6323;
+    font-weight: bold;
+}
+
+.bo-doneness {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #8c1c2b;
+    padding-top: 6px;
+    font-weight: bold;
+}
+
+/* Players */
+#bo-player-tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+}
+
+.bo-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+/* Selection: outline and lift, so that it does not depend on color alone */
+.bo-selectable {
+    cursor: pointer;
+    outline: 3px solid #2f8fdd;
+    outline-offset: 1px;
+    transition: transform 0.15s;
+}
+
+.bo-selectable:hover,
+.bo-selectable:focus-visible {
+    transform: translateY(-3px);
+}
+
+.bo-selectable.bo-selected {
+    outline: 5px solid #e08a00;
+    transform: translateY(-6px);
+}
+
+@keyframes bo-appear {
+    from { opacity: 0; transform: scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bo-card { animation: none; }
+    .bo-selectable { transition: none; }
+}
