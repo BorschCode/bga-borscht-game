@@ -9,7 +9,7 @@ use Bga\GameFramework\StateType;
 use Bga\Games\borscht\Game;
 
 /**
- * Pass the turn clockwise.
+ * Pass the turn clockwise, or end the game after the final round.
  */
 class NextPlayer extends GameState
 {
@@ -25,14 +25,17 @@ class NextPlayer extends GameState
     }
 
     /**
-     * Give the player who just acted some extra time and activate the next one.
-     *
-     * TODO: the final round (RULES.md, end of the game) will branch to EndScore here.
+     * Check whether the player who just acted completed their borscht, then activate the next one. The game ends when
+     * the turn comes back to the first player who did.
      */
     public function onEnteringState(int $activePlayerId): string
     {
+        $this->game->checkFinished($activePlayerId);
         $this->game->giveExtraTime($activePlayerId);
         $this->game->activeNextPlayer();
+        if ((int)$this->game->getActivePlayerId() === $this->game->getFinisher()) {
+            return EndScore::class;
+        }
 
         return PlayerTurn::class;
     }

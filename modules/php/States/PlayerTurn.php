@@ -13,6 +13,7 @@ use Bga\Games\borscht\Cards\IngredientCard;
 use Bga\Games\borscht\Cards\IngredientCardManager;
 use Bga\Games\borscht\Game;
 use Bga\Games\borscht\Material;
+use Bga\Games\borscht\PepperEffect;
 
 /**
  * The active player performs exactly one action.
@@ -27,11 +28,11 @@ class PlayerTurn extends GameState
             id: 20,
             type: StateType::ACTIVE_PLAYER,
             description: clienttranslate('${actplayer} must take an action'),
-            descriptionMyTurn: clienttranslate('${you} must add an ingredient, exchange with the Market or take cards'),
+            descriptionMyTurn: clienttranslate('${you} must add or play an ingredient, exchange with the Market or take cards'),
         );
     }
 
-    /** Legal choices. Addable cards reveal hand contents, so only the active player receives them. */
+    /** Legal choices. Addable and playable cards reveal hand contents, so only the active player receives them. */
     public function getArgs(int $activePlayerId): array
     {
         return [
@@ -42,6 +43,10 @@ class PlayerTurn extends GameState
                     'addableCardIds' => array_map(
                         static fn (IngredientCard $card): int => $card->id,
                         $this->game->ingredients->getAddableCards($activePlayerId),
+                    ),
+                    'playableCardIds' => array_map(
+                        static fn (IngredientCard $card): int => $card->id,
+                        $this->game->ingredients->getPlayableCards($activePlayerId, $this->game->getRivals($activePlayerId)),
                     ),
                 ],
             ],
@@ -70,7 +75,7 @@ class PlayerTurn extends GameState
             'handCount' => $this->game->ingredients->countHand($activePlayerId),
         ]);
 
-        return $this->endAction($activePlayerId);
+        return $this->game->endAction($activePlayerId);
     }
 
     /** Take the top cards of the ingredient deck. */
@@ -83,17 +88,9 @@ class PlayerTurn extends GameState
 
         $cards = $this->game->ingredients->draw($activePlayerId);
 
-        $this->bga->notify->player($activePlayerId, 'cardsReceived', '', [
-            'cards' => IngredientCardManager::toClient($cards),
-        ]);
-        $this->bga->notify->all('cardsDrawn', clienttranslate('${player_name} takes ${count} card(s) from the deck'), [
-            'player_id' => $activePlayerId,
-            'count' => count($cards),
-            'handCount' => $this->game->ingredients->countHand($activePlayerId),
-            'piles' => $this->game->ingredients->getPiles(),
-        ]);
+        $this->game->notifySecretDraw($cards, $activePlayerId, clienttranslate('${player_name} takes ${count} card(s) from the deck'));
 
-        return $this->endAction($activePlayerId);
+        return $this->game->endAction($activePlayerId);
     }
 
     /**
@@ -109,44 +106,7 @@ class PlayerTurn extends GameState
         #[IntArrayParam] array $marketCardIds,
         int $activePlayerId,
     ): string {
-        $manager = $this->game->ingredients;
-        $placed = IngredientCardManager::selectByIds($manager->getHand($activePlayerId), $handCardIds);
-        $taken = IngredientCardManager::selectByIds($manager->getMarket(), $marketCardIds);
-        if (!$placed || !$taken) {
-            throw new UserException(clienttranslate('Select cards from your hand and from the Market'));
-        }
-        if (count($placed) > 1 && count($taken) > 1) {
-            throw new UserException(clienttranslate('Exchange 1 card for several, or several cards for 1'));
-        }
-        if (IngredientCardManager::totalCost($placed) < IngredientCardManager::totalCost($taken)) {
-            throw new UserException(clienttranslate('The cards you place must cost at least as much as the cards you take'));
-        }
-
-        $manager->exchange($placed, $taken, $activePlayerId);
-
-        $this->bga->notify->all('cardsExchanged', clienttranslate('${player_name} exchanges ${placed_names} for ${taken_names}'), [
-            'player_id' => $activePlayerId,
-            'placed_names' => IngredientCardManager::namesForLog($placed),
-            'taken_names' => IngredientCardManager::namesForLog($taken),
-            'placed' => IngredientCardManager::toClient($placed),
-            'taken' => IngredientCardManager::toClient($taken),
-            'handCount' => $manager->countHand($activePlayerId),
-        ]);
-
-        if ($manager->countMarketSurplus() > 0) {
-            return DiscardMarket::class;
-        }
-
-        $newCards = $manager->refillMarket();
-        if ($newCards !== []) {
-            $this->bga->notify->all('marketRefilled', clienttranslate('New on the Market: ${card_names}'), [
-                'card_names' => IngredientCardManager::namesForLog($newCards),
-                'cards' => IngredientCardManager::toClient($newCards),
-                'piles' => $manager->getPiles(),
-            ]);
-        }
-
-        return $this->endAction($activePlayerId);
+        return $this->game->exchange($handCardIds, $marketCardIds, $activePlayerId);
     }
 
     /** Replace the whole Market when it shows enough identical cards. This is free: the turn continues. */
@@ -159,13 +119,190 @@ class PlayerTurn extends GameState
 
         $this->game->ingredients->replaceMarket();
 
-        $this->bga->notify->all('marketReplaced', clienttranslate('${player_name} replaces the whole Market'), [
-            'player_id' => $activePlayerId,
-            'market' => IngredientCardManager::toClient($this->game->ingredients->getMarket()),
-            'piles' => $this->game->ingredients->getPiles(),
-        ]);
+        $this->game->notifyMarketReplaced($activePlayerId);
 
         return self::class;
+    }
+
+    /** Play Hot Pepper on one ingredient of a rival's borscht: take it or make its owner discard it. */
+    #[PossibleAction]
+    public function actPlayHotPepper(int $cardId, int $targetCardId, bool $take, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::HOT_PEPPER, $activePlayerId);
+        [$target] = $this->selectBorschtCards([$targetCardId], $activePlayerId);
+        $ownTypes = array_map(
+            static fn (IngredientCard $own): int => $own->type,
+            $this->game->ingredients->getBorscht($activePlayerId),
+        );
+        if ($take && in_array($target->type, $ownTypes, true)) {
+            throw new UserException(clienttranslate('This ingredient is already in your borscht'));
+        }
+
+        $this->game->discardFromHand(
+            $card,
+            $activePlayerId,
+            $take
+                ? clienttranslate('${player_name} plays ${card_name} to take ${target_names} from the borscht of ${target_player_name}')
+                : clienttranslate('${player_name} plays ${card_name} to discard ${target_names} from the borscht of ${target_player_name}'),
+            [
+                'target_names' => IngredientCardManager::namesForLog([$target]),
+                'target_player_name' => $this->game->getPlayerNameById($target->locationArg),
+            ],
+        );
+
+        return $this->startPepper($take ? PepperEffect::TAKE : PepperEffect::DISCARD, [[$target->locationArg, $target->id]]);
+    }
+
+    /**
+     * Play Black Pepper to discard one ingredient from every rival's borscht.
+     *
+     * @param int[] $targetCardIds one card for each rival who has any
+     */
+    #[PossibleAction]
+    public function actPlayBlackPepperOnBorschts(int $cardId, #[IntArrayParam] array $targetCardIds, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::BLACK_PEPPER, $activePlayerId);
+        $affected = $this->game->ingredients->getAffectedByBorscht($this->game->getRivals($activePlayerId));
+        $cards = $this->selectBorschtCards($targetCardIds, $activePlayerId);
+        $owners = array_map(static fn (IngredientCard $target): int => $target->locationArg, $cards);
+        if ($cards === [] || $owners !== $affected) {
+            throw new UserException(clienttranslate('Select 1 ingredient from the borscht of each rival'));
+        }
+
+        $this->game->discardFromHand(
+            $card,
+            $activePlayerId,
+            clienttranslate('${player_name} plays ${card_name} to discard from each borscht: ${target_names}'),
+            ['target_names' => IngredientCardManager::namesForLog($cards)],
+        );
+
+        return $this->startPepper(PepperEffect::DISCARD, array_map(
+            static fn (IngredientCard $target): array => [$target->locationArg, $target->id],
+            $cards,
+        ));
+    }
+
+    /** Play Black Pepper to take one random card from every rival's hand. */
+    #[PossibleAction]
+    public function actPlayBlackPepperOnHands(int $cardId, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::BLACK_PEPPER, $activePlayerId);
+        $affected = $this->game->ingredients->getAffectedByHand($this->game->getRivals($activePlayerId));
+        if ($affected === []) {
+            throw new UserException(clienttranslate('Your rivals have no cards in hand'));
+        }
+
+        $this->game->discardFromHand(
+            $card,
+            $activePlayerId,
+            clienttranslate('${player_name} plays ${card_name} to take a card from each hand'),
+        );
+
+        return $this->startPepper(PepperEffect::TAKE_FROM_HAND, array_map(static fn (int $rivalId): array => [$rivalId, 0], $affected));
+    }
+
+    /**
+     * Play Ginger to take Market cards for free.
+     *
+     * @param int[] $marketCardIds
+     */
+    #[PossibleAction]
+    public function actPlayGinger(int $cardId, #[IntArrayParam] array $marketCardIds, int $activePlayerId): string
+    {
+        $manager = $this->game->ingredients;
+        $card = $this->getPlayableCard($cardId, Material::GINGER, $activePlayerId);
+        $market = $manager->getMarket();
+        $taken = IngredientCardManager::selectByIds($market, $marketCardIds);
+        if ($taken === null || count($taken) !== min(IngredientCardManager::GINGER_CARDS, count($market))) {
+            throw new UserException(clienttranslate('Select 2 Market cards'));
+        }
+
+        $this->game->discardFromHand($card, $activePlayerId, clienttranslate('${player_name} plays ${card_name}'));
+        $manager->takeIntoHand($taken, $activePlayerId);
+        $this->bga->notify->all('marketCardsTaken', clienttranslate('${player_name} takes ${card_names} from the Market'), [
+            'player_id' => $activePlayerId,
+            'card_names' => IngredientCardManager::namesForLog($taken),
+            'cards' => IngredientCardManager::toClient($taken),
+            'handCount' => $manager->countHand($activePlayerId),
+        ]);
+        $this->game->notifyMarketRefill($manager->refillMarket());
+
+        return $this->game->endAction($activePlayerId);
+    }
+
+    /** Play Cinnamon to look through the discard pile. */
+    #[PossibleAction]
+    public function actPlayCinnamon(int $cardId, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::CINNAMON, $activePlayerId);
+        $this->game->discardFromHand($card, $activePlayerId, clienttranslate('${player_name} plays ${card_name} and looks through the discard pile'));
+
+        return ChooseFromDiscard::class;
+    }
+
+    /** Play Olive Oil to look at the top of the deck. */
+    #[PossibleAction]
+    public function actPlayOliveOil(int $cardId, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::OLIVE_OIL, $activePlayerId);
+        // Look first: if the deck runs out, the discard pile is reshuffled without this card.
+        $this->game->ingredients->lookAtDeck();
+        $this->game->discardFromHand($card, $activePlayerId, clienttranslate('${player_name} plays ${card_name} and looks at the top cards of the deck'));
+
+        return ChooseFromDeck::class;
+    }
+
+    /** Play Paprika to replace the Market, then maybe exchange. */
+    #[PossibleAction]
+    public function actPlayPaprika(int $cardId, int $activePlayerId): string
+    {
+        $card = $this->getPlayableCard($cardId, Material::PAPRIKA, $activePlayerId);
+        // Replace first: if the deck runs out, the discard pile is reshuffled without this card.
+        $this->game->ingredients->replaceMarket();
+        $this->game->discardFromHand($card, $activePlayerId, clienttranslate('${player_name} plays ${card_name}'));
+        $this->game->notifyMarketReplaced($activePlayerId);
+        $this->bga->globals->set(PaprikaExchange::REFRESHED, false);
+
+        return $this->game->ingredients->countHand($activePlayerId) > 0 ? PaprikaExchange::class : NextPlayer::class;
+    }
+
+    /** The given hand card, if it has the expected type and can be played now. */
+    private function getPlayableCard(int $cardId, int $type, int $playerId): IngredientCard
+    {
+        $card = array_find(
+            $this->game->ingredients->getPlayableCards($playerId, $this->game->getRivals($playerId)),
+            static fn (IngredientCard $playable): bool => $playable->id === $cardId && $playable->type === $type,
+        );
+
+        return $card ?? throw new UserException(clienttranslate('You cannot play this card now'));
+    }
+
+    /**
+     * Cards in the borschts of the player's rivals, clockwise by owner.
+     *
+     * @param int[] $cardIds
+     * @return list<IngredientCard>
+     */
+    private function selectBorschtCards(array $cardIds, int $playerId): array
+    {
+        $borschts = array_map($this->game->ingredients->getBorscht(...), $this->game->getRivals($playerId));
+
+        return IngredientCardManager::selectByIds(array_merge(...$borschts), $cardIds)
+            ?? throw new UserException(clienttranslate('Select ingredients in the borschts of your rivals'));
+    }
+
+    /**
+     * Store the announced effect and let the affected players react.
+     *
+     * @param list<array{int, int}> $targets player ID and card ID (0 for a random hand card), in resolution order
+     */
+    private function startPepper(PepperEffect $effect, array $targets): string
+    {
+        $this->bga->globals->set(ReactToPepper::EFFECT, $effect->value);
+        $this->bga->globals->set(ReactToPepper::TARGETS, $targets);
+        $this->bga->globals->set(ReactToPepper::CANCELLED, []);
+
+        return ReactToPepper::class;
     }
 
     /** Play a random legal action for a player who left. */
@@ -185,11 +322,5 @@ class PlayerTurn extends GameState
         $choice = $this->getRandomZombieChoice($choices);
 
         return $choice === 0 ? $this->actDraw($playerId) : $this->actAddIngredient($choice, $playerId);
-    }
-
-    /** Next state once the action is resolved: surplus cards are discarded before the turn passes. */
-    private function endAction(int $playerId): string
-    {
-        return $this->game->ingredients->countSurplus($playerId) > 0 ? DiscardSurplus::class : NextPlayer::class;
     }
 }

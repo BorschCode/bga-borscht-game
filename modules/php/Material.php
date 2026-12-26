@@ -14,6 +14,16 @@ class Material
     public const TYPE_SPECIAL = 'special';
     public const TYPE_ADDITIONAL = 'additional';
 
+    /** Ingredient type IDs of the cards with an effect. */
+    public const HOT_PEPPER = 30;
+    public const BLACK_PEPPER = 31;
+    public const SOUR_CREAM = 32;
+    public const GINGER = 33;
+    public const CINNAMON = 34;
+    public const OLIVE_OIL = 35;
+    public const PAPRIKA = 36;
+    public const SALO = 37;
+
     /**
      * Ingredient card definitions keyed by ingredient type ID.
      * "vp" is null when no value is printed on the card.

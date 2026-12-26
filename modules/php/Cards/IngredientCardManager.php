@@ -19,6 +19,8 @@ class IngredientCardManager
     public const MARKET = 'market';
     public const HAND = 'hand';
     public const BORSCHT = 'borscht';
+    /** Top deck cards the active player is looking at because of Olive Oil. */
+    public const LOOKED_AT = 'lookedAt';
 
     public const STARTING_HAND = 5;
     public const MARKET_SIZE = 8;
@@ -26,6 +28,12 @@ class IngredientCardManager
     public const HAND_LIMIT = 8;
     /** This many identical Market cards let a player replace the whole Market. */
     public const IDENTICAL_TO_REPLACE = 3;
+
+    /** Market cards taken with Ginger. */
+    public const GINGER_CARDS = 2;
+    /** Deck cards seen with Olive Oil, and how many of them are kept. */
+    public const OLIVE_OIL_SEEN = 5;
+    public const OLIVE_OIL_KEPT = 2;
 
     /** @var ItemManager<IngredientCard> */
     private ItemManager $items;
@@ -39,6 +47,7 @@ class IngredientCardManager
             new ItemLocation(self::MARKET),
             new ItemLocation(self::HAND),
             new ItemLocation(self::BORSCHT),
+            new ItemLocation(self::LOOKED_AT),
         ]);
     }
 
@@ -159,6 +168,92 @@ class IngredientCardManager
     public function discard(array $cards): void
     {
         $this->items->moveItems($cards, self::DISCARD);
+    }
+
+    /**
+     * Special ingredients in hand whose effect can be applied now.
+     *
+     * @param int[] $rivalIds
+     * @return list<IngredientCard>
+     */
+    public function getPlayableCards(int $playerId, array $rivalIds): array
+    {
+        return array_values(array_filter($this->getHand($playerId), fn (IngredientCard $card): bool => match ($card->type) {
+            Material::HOT_PEPPER => $this->getAffectedByBorscht($rivalIds) !== [],
+            Material::BLACK_PEPPER => $this->getAffectedByBorscht($rivalIds) !== [] || $this->getAffectedByHand($rivalIds) !== [],
+            Material::GINGER => $this->getMarket() !== [],
+            Material::CINNAMON => $this->items->countItemsInLocation(self::DISCARD) > 0,
+            Material::OLIVE_OIL, Material::PAPRIKA => $this->canDraw(),
+            default => false,
+        }));
+    }
+
+    /**
+     * Players with at least one ingredient in their borscht, in the given order.
+     *
+     * @param int[] $playerIds
+     * @return list<int>
+     */
+    public function getAffectedByBorscht(array $playerIds): array
+    {
+        return array_values(array_filter($playerIds, fn (int $playerId): bool => $this->getBorscht($playerId) !== []));
+    }
+
+    /**
+     * Players with at least one card in hand, in the given order.
+     *
+     * @param int[] $playerIds
+     * @return list<int>
+     */
+    public function getAffectedByHand(array $playerIds): array
+    {
+        return array_values(array_filter($playerIds, fn (int $playerId): bool => $this->countHand($playerId) > 0));
+    }
+
+    /** A Sour Cream card in the player's hand, if any. */
+    public function findSourCream(int $playerId): ?IngredientCard
+    {
+        return array_find($this->getHand($playerId), static fn (IngredientCard $card): bool => $card->type === Material::SOUR_CREAM);
+    }
+
+    /**
+     * Move cards, already checked as legal, to a player's hand.
+     *
+     * @param list<IngredientCard> $cards
+     */
+    public function takeIntoHand(array $cards, int $playerId): void
+    {
+        $this->items->moveItems($cards, [self::HAND, $playerId]);
+    }
+
+    /** @return list<IngredientCard> from the top of the discard pile to the bottom */
+    public function getDiscard(): array
+    {
+        return array_reverse($this->items->getItemsInLocation(self::DISCARD)->values());
+    }
+
+    /** Set the top cards of the deck aside for the active player to look at. */
+    public function lookAtDeck(): void
+    {
+        $this->items->pickItems(self::OLIVE_OIL_SEEN, self::DECK, self::LOOKED_AT);
+    }
+
+    /** @return list<IngredientCard> cards set aside by lookAtDeck, the former top card first */
+    public function getLookedAt(): array
+    {
+        return $this->items->getItemsInLocation(self::LOOKED_AT)->values();
+    }
+
+    /**
+     * Put cards back on top of the deck.
+     *
+     * @param list<IngredientCard> $cards the first one becomes the top card
+     */
+    public function returnToDeck(array $cards): void
+    {
+        foreach (array_reverse($cards) as $card) {
+            $this->items->moveItem($card, self::DECK);
+        }
     }
 
     /** How many cards must leave the Market to bring it back to its normal size. */

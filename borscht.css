@@ -5,10 +5,10 @@
  * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
  */
 
-/* Text-only cards for now. Card size is set here so that artwork can replace the backgrounds later. */
+/* Every part of a card scales with --bo-card-width, so popups reuse the same markup at a larger size. */
 #bo-table {
-    --bo-card-width: 96px;
-    --bo-card-height: 128px;
+    --bo-card-width: 112px;
+    --bo-card-height: 140px;
     --bo-gap: 8px;
     display: flex;
     flex-direction: column;
@@ -39,62 +39,152 @@
     opacity: 0.7;
 }
 
-/* Ingredient cards */
+/* Ingredient cards: artwork from tools/build-card-sprite.py, text and values in HTML */
 .bo-card,
 .bo-card-back {
     box-sizing: border-box;
-    width: var(--bo-card-width, 96px);
-    height: var(--bo-card-height, 128px);
-    border: 2px solid #5b4636;
-    border-radius: 8px;
+    width: var(--bo-card-width);
+    height: calc(var(--bo-card-width) * 1.25);
+    border: calc(var(--bo-card-width) * 0.035) solid #5b3322;
+    border-radius: calc(var(--bo-card-width) * 0.07);
 }
 
 .bo-card {
+    position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 6px;
-    border-top-width: 8px;
-    background: #fffaf0;
+    overflow: hidden;
+    background: #fbf0d9;
     color: #2b1a12;
+    font-size: calc(var(--bo-card-width) * 0.115);
     animation: bo-appear 0.4s ease-out;
 }
 
 .bo-card-back {
-    background: repeating-linear-gradient(45deg, #8c1c2b 0 8px, #a32638 8px 16px);
-}
-
-.bo-type-common { border-color: #55803a; }
-.bo-type-rare { border-color: #2f6690; }
-.bo-type-special { border-color: #a32638; }
-.bo-type-additional { border-color: #b07a10; }
-
-.bo-card-values {
-    display: flex;
-    justify-content: space-between;
-    font-weight: bold;
-}
-
-.bo-cost {
-    min-width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #5b4636;
-    color: #fff;
-    line-height: 22px;
-    text-align: center;
+    border: 0;
+    background: url('img/card-back.webp') center / 100% 100%;
 }
 
 .bo-card-name {
-    font-size: 14px;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
     font-weight: bold;
+    line-height: 1.1;
     text-align: center;
     overflow-wrap: anywhere;
 }
 
-.bo-card-category {
-    font-size: 12px;
+.bo-card-art {
+    position: relative;
+    aspect-ratio: 176 / 158;
+    background: url('img/ingredient-cards.webp') 0 0 / 700% 600%;
+}
+
+/* These cover the values printed in the artwork, so keep their size and place */
+.bo-cost,
+.bo-vp,
+.bo-category {
+    position: absolute;
+    box-sizing: border-box;
+    width: calc(var(--bo-card-width) * 0.25);
+    height: calc(var(--bo-card-width) * 0.25);
+    font-size: calc(var(--bo-card-width) * 0.15);
+    font-weight: bold;
+    line-height: calc(var(--bo-card-width) * 0.25);
     text-align: center;
+}
+
+.bo-cost {
+    top: 0;
+    left: 0;
+    border-radius: 0 0 40% 0;
+    background: #e3a45c;
+    color: #2b1a12;
+}
+
+.bo-vp {
+    bottom: 0;
+    left: 0;
+    border-radius: 50%;
+    background: #8e2a7e;
+    color: #fff;
+}
+
+.bo-category {
+    right: 0;
+    bottom: 0;
+    border-radius: 30% 0 0;
+    background: url('img/category-icons.webp') 0 0 / 400% 100%;
+}
+
+.bo-type-rare .bo-category { background-position-x: 33.333%; }
+.bo-type-special .bo-category { background-position-x: 66.667%; }
+.bo-type-additional .bo-category { background-position-x: 100%; }
+.bo-type-special { border-color: #a32638; }
+
+/* Popups. The framework shows them outside #bo-table. */
+.bo-tooltip {
+    --bo-card-width: 210px;
+    max-width: 520px;
+    background: #f3e4cf;
+    color: #1d120c;
+    font-size: 16px;
+}
+
+.bo-tooltip .bo-card {
+    flex: none;
+    animation: none;
+}
+
+.bo-tooltip-title {
+    padding: 2px 6px;
+    font-size: 18px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.bo-tooltip-body {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+}
+
+.bo-tooltip-details {
+    flex: 1;
+    min-width: 130px;
+}
+
+.bo-tooltip-heading {
+    padding: 1px 6px;
+    background: #e0bfa0;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.bo-tooltip-text {
+    padding: 2px 6px 4px 12px;
+}
+
+.bo-tooltip-warning {
+    color: #b00d1c;
+    font-style: italic;
+}
+
+.bo-tooltip-cards {
+    --bo-card-width: 80px;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 332px;
+}
+
+@media (max-width: 560px) {
+    .bo-tooltip { --bo-card-width: 130px; }
+    .bo-tooltip-cards { --bo-card-width: 56px; width: 176px; }
 }
 
 /* Market and piles */
@@ -142,11 +232,6 @@
     text-align: center;
 }
 
-/* Keep the label clear of the pile count */
-#bo-discard .bo-card-category {
-    text-align: left;
-}
-
 /* Recipes */
 #bo-offer {
     display: flex;
@@ -171,8 +256,11 @@
 
 .bo-recipe {
     box-sizing: border-box;
-    width: 260px;
+    --bo-card-width: 72px;
+    width: 324px;
     max-width: 100%;
+    display: flex;
+    flex-direction: column;
     padding: 10px;
     border: 2px solid #8c1c2b;
     border-radius: 8px;
@@ -187,38 +275,64 @@
 }
 
 .bo-recipe-ingredients {
-    margin: 0 0 8px;
-    padding: 0;
-    columns: 2;
-    list-style: none;
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 4px;
+    margin-bottom: 8px;
 }
 
-/* Bullet and hanging indent: a wrapped name must not look like two ingredients */
-.bo-recipe-ingredients li {
-    break-inside: avoid;
-    margin: 0;
-    padding-left: 12px;
-    text-indent: -12px;
+.bo-recipe-ingredients .bo-card {
+    font-size: 10px;
+    animation: none;
 }
 
-.bo-recipe-ingredients li:not(.bo-cooked)::before {
-    content: '•';
-    display: inline-block;
-    width: 12px;
-    text-indent: 0;
-}
-
+/* Already in the borscht: tick and green frame, so that it does not depend on color alone */
 .bo-cooked {
-    color: #3b6323;
-    font-weight: bold;
+    border-color: #3b8a23;
 }
 
+.bo-tick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #3b8a23;
+    color: #fff;
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 30px;
+    text-align: center;
+    transform: translate(-50%, -20%);
+}
+
+/* Number of ingredients, then the VP for reaching it */
 .bo-doneness {
     display: flex;
-    justify-content: space-between;
-    border-top: 1px solid #8c1c2b;
-    padding-top: 6px;
+    justify-content: space-around;
     font-weight: bold;
+}
+
+.bo-doneness-level {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 2px 2px 2px 10px;
+    border-radius: 8px;
+    background: #d9b99b;
+}
+
+.bo-doneness-vp {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #8e2a7e;
+    color: #fff;
+    line-height: 26px;
+    text-align: center;
 }
 
 /* Players */
@@ -232,6 +346,64 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
+}
+
+/* Final round and scores */
+#bo-final-round {
+    border: 3px solid #a32638;
+    background: #fff4e6;
+    font-weight: bold;
+    text-align: center;
+}
+
+#bo-table [hidden],
+.bo-panel [hidden] {
+    display: none;
+}
+
+.bo-finished {
+    color: #a32638;
+    font-weight: bold;
+}
+
+#bo-scores {
+    overflow-x: auto;
+    background: #fff4e6;
+}
+
+.bo-score-table {
+    border-collapse: collapse;
+}
+
+.bo-score-table th,
+.bo-score-table td {
+    min-width: 90px;
+    padding: 4px 10px;
+    border-bottom: 1px solid #d9b99b;
+    text-align: center;
+}
+
+.bo-score-table th {
+    text-align: left;
+}
+
+.bo-score-players,
+.bo-score-total {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.bo-score-total {
+    background: #e0bfa0;
+}
+
+.bo-score-recipes td {
+    cursor: help;
+    text-decoration: underline dotted;
+}
+
+.bo-score-tie {
+    font-size: 13px;
 }
 
 /* Selection: outline and lift, so that it does not depend on color alone */
@@ -260,6 +432,26 @@
 
 .bo-selectable.bo-off-recipe.bo-selected {
     outline-color: #e08a00;
+}
+
+/* Threatened by a pepper */
+.bo-targeted {
+    outline: 4px dashed #a32638;
+    outline-offset: 1px;
+}
+
+/* Position chosen for a card seen with Olive Oil */
+.bo-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 30%;
+    left: 4px;
+    border-radius: 6px;
+    background: #2b1a12;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
 }
 
 @keyframes bo-appear {

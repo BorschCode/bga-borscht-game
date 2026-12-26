@@ -45,8 +45,9 @@
   // Time in seconds added when giveExtraTime is called (slow profile)
   "slow_additional_time": 50,
 
-  // No tie breaker description configured yet
-  "tie_breaker_description": "",
+  // Ties: total ingredient cost, then number of ingredients. EndScore stores 100 * cost + number.
+  "tie_breaker_description": "Total cost of the ingredients in the borscht, then number of ingredients",
+  "tie_breaker_split": [100, 1],
 
   // Players are ranked according to their final score
   "losers_not_ranked": false,

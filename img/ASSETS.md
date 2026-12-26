@@ -78,6 +78,20 @@ These replace the removed 185-slot placeholder sheet `cards-ingredients-test.png
 - The card text is baked in and English only, so it cannot be translated.
 - Both sheets have white margins and gaps between cards, so percentage-based sprite positioning will not line up. Crop the cards to a uniform grid before using them in CSS.
 
+### Images used by the game
+
+`python3 tools/build-card-sprite.py` (needs Pillow) cuts these files from the sheets above. Do not edit them by hand.
+
+| Filename | Contents | Grid | Dimensions |
+|---|---|---|---|
+| `ingredient-cards.webp` | Artwork of all 42 ingredients, in ingredient type ID order | 7 × 6 | 1232x948 |
+| `category-icons.webp` | Common, rare, special, additional | 4 × 1 | 192x48 |
+| `card-back.webp` | Card back; still reads "Test cards" | 1 × 1 | 158x190 |
+
+- Only the artwork is used. Names and values are HTML, and the badges on the card cover the values printed in the artwork.
+- The swapped Pork and Bell Pepper artwork is corrected.
+- Mutton on Bone and Chicken come from the small cards printed in `recipe/crimean-tatar-borscht.png` and `recipe/green-borscht-with-chicken-broth.png`. They are about 65 px wide, so they look blurry. Replace them when better art is available.
+
 ## Shkvarky (expansion) card sheet
 
 | Filename | Contents | Grid | Dimensions | Format |

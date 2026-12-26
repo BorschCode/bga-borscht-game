@@ -13,6 +13,12 @@ namespace {
     {
         return $text;
     }
+
+    /** Same contract as the framework: a random integer, both bounds included. */
+    function bga_rand(int $min, int $max): int
+    {
+        return mt_rand($min, $max);
+    }
 }
 
 namespace Bga\GameFramework {
@@ -32,6 +38,8 @@ namespace Bga\GameFramework {
         public object $notify;
         public object $globals;
         public object $itemManagerFactory;
+        public object $playerScore;
+        public object $playerScoreAux;
     }
 
     /** Records notifications instead of sending them. */
@@ -75,18 +83,31 @@ namespace Bga\GameFramework {
         }
     }
 
+    /** Stores JSON, like the framework: associative arrays come back as objects. */
     class FakeGlobals
     {
         private array $values = [];
 
-        public function get(string $name): mixed
+        public function get(string $name, mixed $defaultValue = null): mixed
         {
-            return $this->values[$name] ?? null;
+            return isset($this->values[$name]) ? json_decode($this->values[$name]) : $defaultValue;
         }
 
         public function set(string $name, mixed $value): void
         {
-            $this->values[$name] = $value;
+            $this->values[$name] = json_encode($value, JSON_THROW_ON_ERROR);
+        }
+    }
+
+    /** Built-in score counters, without their notifications. */
+    class FakePlayerCounter
+    {
+        /** @var array<int, int> */
+        public array $values = [];
+
+        public function set(int $playerId, int $value): int
+        {
+            return $this->values[$playerId] = $value;
         }
     }
 
@@ -96,14 +117,37 @@ namespace Bga\GameFramework {
         /** @var int[] */
         public array $multiactive = [];
         public ?string $next = null;
+        public int $mainStateId = 0;
 
         public function __construct(private Table $table)
         {
         }
 
+        public function getCurrentMainStateId(): int
+        {
+            return $this->mainStateId;
+        }
+
+        /** Multiactive states only: the single active player is tracked by the table. */
+        public function isPlayerActive(int $playerId): bool
+        {
+            return in_array($playerId, $this->multiactive, true);
+        }
+
         public function setAllPlayersMultiactive(): void
         {
             $this->multiactive = $this->table->playerIds;
+        }
+
+        /** @param int[] $playerIds */
+        public function setPlayersMultiactive(array $playerIds, string $nextState, bool $exclusive = false): bool
+        {
+            $this->multiactive = $exclusive ? $playerIds : array_values(array_unique([...$this->multiactive, ...$playerIds]));
+            if ($this->multiactive === []) {
+                $this->next = $nextState;
+            }
+
+            return $this->multiactive === [];
         }
 
         public function setPlayerNonMultiactive(int $playerId, string $nextState): bool
@@ -130,6 +174,8 @@ namespace Bga\GameFramework {
             $this->bga = new Bga();
             $this->bga->notify = new FakeNotify();
             $this->bga->globals = new FakeGlobals();
+            $this->bga->playerScore = new FakePlayerCounter();
+            $this->bga->playerScoreAux = new FakePlayerCounter();
             $this->bga->itemManagerFactory = new Components\ItemManagerFactory();
             $this->gamestate = new FakeGamestate($this);
         }
@@ -178,6 +224,13 @@ namespace Bga\GameFramework {
             $next = $index === false ? 0 : ($index + 1) % count($this->playerIds);
 
             return $this->activePlayerId = $this->playerIds[$next];
+        }
+
+        public function getPlayerAfter(int $playerId): int
+        {
+            $index = array_search($playerId, $this->playerIds, true);
+
+            return $this->playerIds[($index + 1) % count($this->playerIds)];
         }
 
         public function giveExtraTime(int $playerId): void
